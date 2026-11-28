@@ -19,7 +19,7 @@ IndexedDB stores each pattern, selection, visibility, sort and viewport. Returni
 
 ## SVG and palette compatibility
 
-The library offers a downloadable [Chinese Markdown guide for AI agents](public/ai-pattern-instructions.md) and a [tested sample SVG](public/example-5x5.svg). The guide covers reconstructing printed patterns and designing new patterns from photos at a specified size, with an offline palette, CSV format, Python exporter and import checks.
+The library offers the Chinese AI instructions in [Markdown](public/ai-pattern-instructions.md) and [structured JSON](public/ai-pattern-instructions.json), alongside a [tested sample SVG](public/example-5x5.svg). Both guides cover reconstructing printed patterns and designing new patterns from photos at a specified size, with an offline palette, CSV format, Python exporter and import checks.
 
 Structured SVGs use `data-row`, `data-col`, `data-mard` and a filled rectangle. The app extracts the data and draws its own board. Exports include version, dimensions, coordinate origin, empty margins, upright labels, five-cell divisions and observed quantities. Older diagrams can supply explicit board labels or regularly spaced grid lines. Ambiguous dimensions and index origins require confirmation. Path-only SVGs do not provide the cell information required by the reader.
 

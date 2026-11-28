@@ -270,11 +270,15 @@ test('the downloadable AI guide and example import with the documented colors an
     const ready=page.waitForEvent('download');await link.click();
     return readFile(await (await ready).path(),'utf8');
   }
-  const guide=await download(page.getByRole('link',{name:/AI 制图说明/}));
+  const guide=await download(page.getByRole('link',{name:/AI 制图说明.*Markdown/}));
+  const jsonGuide=JSON.parse(await download(page.getByRole('link',{name:/AI 制图说明.*JSON/})));
   const sample=await download(page.getByRole('link',{name:'下载示例 SVG'}));
   const embedded=guide.match(/^```svg\r?\n([\s\S]*?)\r?\n```/m)[1];
   expect(embedded.trim()).toBe(sample.trim());
   const colors=JSON.parse(guide.match(/^```json\r?\n([\s\S]*?)\r?\n```/m)[1]);
+  expect(jsonGuide.example.source).toBe(embedded.replaceAll('\r\n','\n'));
+  expect(jsonGuide.palette).toEqual(colors);
+  expect(jsonGuide.exporter.source).toContain('ai-pattern-instructions.json');
   expect(colors).toEqual(JSON.parse(await readFile(new URL('../src/palette.json',import.meta.url),'utf8')));
   await upload(page,{name:'example-5x5.svg',mimeType:'image/svg+xml',buffer:Buffer.from(sample)});
   await expect(page.getByRole('heading',{name:'角落校验'})).toBeVisible();

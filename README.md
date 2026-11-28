@@ -19,7 +19,7 @@ IndexedDB 保存图纸和每张图自己的选色、可见度、排序与视图�
 
 ## SVG 与色表
 
-把[给 AI 的制图指令](public/ai-pattern-instructions.md)和图片一起交给 agent。已有拼豆图按原格还原，照片或插画按指定宽高新配色。说明包含逐格 CSV、经典色表、离线 SVG 导出器与验收步骤。图纸库提供说明与[最小 SVG 示例](public/example-5x5.svg)的下载入口。
+把制图指令和图片一起交给 agent，可选 [Markdown 版](public/ai-pattern-instructions.md)或[结构化 JSON 版](public/ai-pattern-instructions.json)。已有拼豆图按原格还原，照片或插画按指定宽高新配色。两份说明都包含逐格 CSV、经典色表、离线 SVG 导出器及验收步骤。图纸库提供说明与[最小 SVG 示例](public/example-5x5.svg)的下载入口。
 
 支持带 `data-row`、`data-col`、`data-mard` 及填色矩形的结构化 SVG。程序提取数据并自行绘制。导出包含版本、拼板尺寸、坐标基准、留白、正向文字、分区线和实际用量。旧文件可从尺寸标注或等距网格读取板面；信息不足时会询问坐标起点和完整行列数。纯路径 SVG 缺少逐格色号，当前无法作为交互图纸打开。
 
