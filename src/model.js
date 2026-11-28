@@ -56,10 +56,15 @@ export function ink(color) {
     .map(x => x <= .04045 ? x / 12.92 : ((x+.055)/1.055)**2.4);
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > .179 ? '#151511' : '#ffffff';
 }
+export function padBoard(doc) {
+  const rows=Math.ceil(doc.rows/5)*5,cols=Math.ceil(doc.cols/5)*5;
+  return rows===doc.rows&&cols===doc.cols ? doc : transform(doc,{rows,cols}).doc;
+}
 export function escapeXml(text) {
   return String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
 }
 export function exportSvg(doc) {
+  doc=padBoard(doc);
   if (doc.cells.some(c => c && (c.pending || !canonical(c.code)))) throw Error('unresolved');
   const x = escapeXml, s = 30, pad = 36, w = doc.cols*s, h = doc.rows*s;
   const items = ordered(counts(doc), 'codeAsc');

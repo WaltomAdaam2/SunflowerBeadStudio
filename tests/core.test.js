@@ -51,3 +51,15 @@ test('detects a bounded grid with an unrelated header and blank lower margin', a
   assert.ok(g);assert.equal(g.cols,6);assert.equal(g.rows,4);
   assert.ok(Math.abs(g.x-10)<=1&&Math.abs(g.y-22)<=1);
 });
+test('board padding keeps the original row stride and adds empty cells at the end of each axis',async()=>{
+  const {padBoard}=await import('../src/model.js');
+  const source=board('Test',51,56);
+  source.cells[0]={code:'H2',color:'#ffffff'};
+  source.cells[51*56-1]={code:'H07',color:'#030303'};
+  const padded=padBoard(source);
+  assert.deepEqual([padded.rows,padded.cols],[55,60]);
+  assert.equal(padded.cells[50*60+55],source.cells.at(-1));
+  assert.equal(padded.cells[50*60+56],null);
+  assert.equal(padded.cells[51*60],null);
+  assert.deepEqual(counts(padded),counts(source));assert.equal(padBoard(padded),padded);
+});
