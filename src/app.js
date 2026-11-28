@@ -88,6 +88,9 @@ function library(){
     }
     library.append(list);
   }
+  library.append(el('footer',{class:'library-help'},
+    el('a',{href:import.meta.env.BASE_URL+'ai-pattern-instructions.md',download:'ai-pattern-instructions.md'},t('下载 AI 制图说明（Markdown）','AI pattern instructions (Chinese Markdown)')),
+    el('a',{href:import.meta.env.BASE_URL+'example-5x5.svg',download:'example-5x5.svg'},t('下载示例 SVG','Download sample SVG'))));
   main.append(library);
 }
 function showSheet(d){

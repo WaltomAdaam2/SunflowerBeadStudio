@@ -46,6 +46,8 @@ main{max-width:1580px;margin:auto}
 .empty-sheet{display:grid;place-items:center;width:83px;height:98px;transform:rotate(-5deg);background:var(--paper);border:1px solid var(--line);border-bottom:4px double var(--line)}
 .empty-sheet img{width:44px;height:44px}
 .library-empty h2{margin-top:8px;font-size:1.5rem}.library-empty .primary{margin-top:8px}
+.library-help{display:flex;flex-wrap:wrap;gap:0 20px;padding-top:8px;border-top:1px solid var(--line)}
+.library-help a{display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:.86rem;text-underline-offset:3px}
 .last-pattern{border-bottom:1px solid var(--line);color:var(--muted);font-size:.88rem}
 .pattern-index article{border-bottom:1px solid var(--line)}
 .card-open{flex:1;min-width:0;text-align:left;background:none;border-color:transparent;padding:10px 0}

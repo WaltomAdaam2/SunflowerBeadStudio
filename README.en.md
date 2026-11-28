@@ -10,7 +10,7 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 2. Row and column labels start at 1. Each dimension rounds up to a multiple of five. A 51-column pattern has 55 columns, with extra empty cells at the right or bottom. Every bead code scales with its cell at every zoom level.
 3. Choose a code to highlight it. Other colors and labels default to **10%** visibility on new patterns. Adjust the slider from 0% to 100%, or tap the code again to clear the selection.
 4. Click a cell to inspect its row, column and code. Click it again or click a blank area outside the board to clear it. Drag or scroll with two fingers to pan in any direction. Pinch, use Ctrl+wheel or use the zoom buttons to zoom. Fit shows the whole board. With the canvas focused, use arrows to inspect cells, plus/minus to zoom or Home to fit.
-5. Hide the palette to expand the canvas. Full screen shows the board with a compact palette at the top. You can move it to any edge, and the browser remembers your choice. Select Exit or press Escape to return.
+5. Hide the palette to expand the canvas. Full screen starts with the palette at the top. Dock it to any edge or hide it to leave only the Show palette button. Reopen it to select Exit, or press Escape.
 6. Original sheet shows the imported page with its title, margins, coordinates, credits and legend. Switch between fitting the page and actual size. Previously saved patterns remain readable; re-import an older file to add its original sheet preview.
 
 ## Local storage
@@ -18,6 +18,8 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 IndexedDB stores each pattern, selection, visibility, sort and viewport. Returning restores the last pattern. Language, theme, default sort and fullscreen palette position are browser preferences. Export SVGs for backup or transfer. Clearing the site data deletes the library; private browsing and quotas may limit saving.
 
 ## SVG and palette compatibility
+
+The library offers a downloadable [Chinese Markdown guide for AI agents](public/ai-pattern-instructions.md) and a [tested sample SVG](public/example-5x5.svg). The guide covers reconstructing printed patterns and designing new patterns from photos at a specified size, with an offline palette, CSV format, Python exporter and import checks.
 
 Structured SVGs use `data-row`, `data-col`, `data-mard` and a filled rectangle. The app extracts the data and draws its own board. Exports include version, dimensions, coordinate origin, empty margins, upright labels, five-cell divisions and observed quantities. Older diagrams can supply explicit board labels or regularly spaced grid lines. Ambiguous dimensions and index origins require confirmation. Path-only SVGs do not provide the cell information required by the reader.
 

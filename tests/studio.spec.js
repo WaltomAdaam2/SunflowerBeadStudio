@@ -264,3 +264,24 @@ test('burst scrolling paints once and revisiting the library reuses its thumbnai
   await page.locator('.card-open').click();await library.click();
   expect(await thumb.evaluate(c=>c===document.querySelector('.index-entry canvas'))).toBe(true);
 });
+
+test('the downloadable AI guide and example import with the documented colors and coordinates',async({page})=>{
+  async function download(link){
+    const ready=page.waitForEvent('download');await link.click();
+    return readFile(await (await ready).path(),'utf8');
+  }
+  const guide=await download(page.getByRole('link',{name:/AI 制图说明/}));
+  const sample=await download(page.getByRole('link',{name:'下载示例 SVG'}));
+  const embedded=guide.match(/^```svg\r?\n([\s\S]*?)\r?\n```/m)[1];
+  expect(embedded.trim()).toBe(sample.trim());
+  const colors=JSON.parse(guide.match(/^```json\r?\n([\s\S]*?)\r?\n```/m)[1]);
+  expect(colors).toEqual(JSON.parse(await readFile(new URL('../src/palette.json',import.meta.url),'utf8')));
+  await upload(page,{name:'example-5x5.svg',mimeType:'image/svg+xml',buffer:Buffer.from(sample)});
+  await expect(page.getByRole('heading',{name:'角落校验'})).toBeVisible();
+  await expect(page.getByText('5 × 5 · 2 色 · 2 颗')).toBeVisible();
+  await expect(page.locator('.warning')).toHaveCount(0);
+  const result=await download(page.getByRole('button',{name:'下载 SVG'}));
+  expect(await page.evaluate(xml=>Array.from(new DOMParser().parseFromString(xml,'image/svg+xml').querySelectorAll('[data-mard]'),g=>[g.dataset.row,g.dataset.col,g.dataset.mard,g.querySelector('rect').getAttribute('fill')]),result)).toEqual([['0','0','H2','#feffff'],['4','3','H7','#000000']]);
+  await upload(page,{name:'round-trip.svg',mimeType:'image/svg+xml',buffer:Buffer.from(result)});
+  await expect(page.getByText('5 × 5 · 2 色 · 2 颗')).toBeVisible();
+});
