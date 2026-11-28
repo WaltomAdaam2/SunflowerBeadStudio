@@ -33,11 +33,11 @@ function lattice(scores) {
   };
   for(let i=0;i<peaks.length-2;i++)for(let j=i+1;j<Math.min(peaks.length,i+5);j++){
     const start=peaks[i].at,unit=peaks[j].at-start;
-    if(unit<5)continue;
+    if(unit<5||Math.min(peaks[i].score,peaks[j].score)<.4*Math.max(peaks[i].score,peaks[j].score))continue;
     let count=1,last=peaks[j],total=peaks[i].score+last.score;
     for(let k=2;k<=500;k++){
       const guess=start+k*((last.at-start)/count),p=nearby(guess,Math.max(1.8,unit*.07));
-      if(!p||p.at<=last.at)break;
+      if(!p||p.at<=last.at||p.score<.4*total/(count+1))break;
       last=p;count++;total+=p.score;
     }
     if(count<2)continue;
@@ -81,7 +81,7 @@ export function templates(makeCanvas) {
     }
   }return list;
 }
-function match(text,atlas) {
+function match(text,atlas,rgb,legend) {
   if(!text)return null;
   let first=null,second=0;
   const best=new Map();
@@ -97,9 +97,19 @@ function match(text,atlas) {
     if(!first||score>first.score){second=first?.score||0;first={code,score};}
     else second=Math.max(second,score);
   }
-  return first && {...first,sure:first.score>=.88&&first.score-second>=.032};
+  if(!first)return null;
+  if(first.score>=.88&&first.score-second>=.032)return {...first,sure:true};
+  // Context ranks close OCR alternatives for review. Only the text match can confirm a code.
+  const close=[...best].filter(([,score])=>score>=first.score-.045);
+  function rank([code,score]){
+    const hex=palette[code];
+    const distance=Math.hypot(...rgb.map((v,k)=>v-parseInt(hex.slice(1+2*k,3+2*k),16)));
+    return score+.025*(1-Math.min(1,distance/260))+(legend?.has(code) ? .025 : 0);
+  }
+  close.sort((a,b)=>rank(b)-rank(a));
+  return {code:close[0][0],score:close[0][1],sure:false};
 }
-export function readCell(image,grid,row,col,atlas,cache) {
+export function readCell(image,grid,row,col,atlas,cache,legend) {
   const cw=grid.w/grid.cols,ch=grid.h/grid.rows;
   const x0=Math.min(image.width-1,Math.ceil(grid.x+col*cw+cw*.07)),y0=Math.min(image.height-1,Math.ceil(grid.y+row*ch+ch*.07));
   const w=Math.max(1,Math.min(image.width-x0,Math.floor(cw*.86))),h=Math.max(1,Math.min(image.height-y0,Math.floor(ch*.86)));
@@ -120,16 +130,13 @@ export function readCell(image,grid,row,col,atlas,cache) {
     const distance=Math.max(Math.abs(data[i]-rgb[0]),Math.abs(data[i+1]-rgb[1]),Math.abs(data[i+2]-rgb[2]));
     mask[y*w+x]=distance;contrast=Math.max(contrast,distance);
   }
-  for(let i=0;i<mask.length;i++){mask[i]=mask[i]>Math.max(35,contrast*.5)?1:0;
-  }
+  for(let i=0;i<mask.length;i++)mask[i]=mask[i]>Math.max(35,contrast*.5)?1:0;
   const desc=descriptor(mask,w,h);
   let guess;
   if(desc){
-    const key=desc.ratio.toFixed(2)+':'+Array.from(desc.bits).join('');
+    const key=color+desc.ratio.toFixed(2)+':'+Array.from(desc.bits).join('');
     if(cache.has(key))guess=cache.get(key);
-    else {guess=match(desc,atlas);if(cache.size<5000)cache.set(key,guess);}
+    else {guess=match(desc,atlas,rgb,legend);if(cache.size<5000)cache.set(key,guess);}
   }
   return guess?.sure?{code:guess.code,color}:{code:'',color,pending:true,...(guess?.score>.66?{guess:guess.code}:{})};
 }
-
-

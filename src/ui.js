@@ -33,6 +33,7 @@ const errors={
   unresolved:['请先确认所有待校对格。','Resolve all pending cells first.'],
   storage:['浏览器未能保存数据。请在关闭页面前下载 SVG 备份。','Browser storage failed. Download an SVG before closing the page.'],
   file:['文件过大或格式不受支持。','File is too large or has an unsupported format.'],
+  legend:['用量表请每行填写一个色号和非负整数，例如 H2: 266。','Enter one code and a whole count per line, for example H2: 266.'],
   crop:['请检查区域边界，让每格至少包含一个像素。','Check the crop. Each cell needs at least one pixel.']
 };
 export function message(error) {const pair=errors[error?.message||error];return pair?t(...pair):t('操作失败，请重试。','Operation failed. Please try again.');}
@@ -46,5 +47,3 @@ export function saveFile(name,svg) {
   const a=el('a',{href:url,download:(name.replace(/[\\/:*?"<>|]/g,'_')||'pattern')+'.svg'});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-
-

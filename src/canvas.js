@@ -48,7 +48,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
     for(const vertical of [true,false]){
       const first=vertical?c0:r0,last=vertical?c1:r1;
       for(let n=first;n<=last;n++){
-        const p=(vertical?x:y)+size*n;
+        const p=(Math.round(((vertical?x:y)+size*n)*dpr)+.5)/dpr;
         ctx.strokeStyle=n%5?'#78786969':'#d8a322';ctx.lineWidth=n%5?.6:1.45;
         ctx.beginPath();ctx.moveTo(vertical?p:x,vertical?y:p);ctx.lineTo(vertical?p:x+doc.cols*size,vertical?y+doc.rows*size:p);ctx.stroke();
       }
@@ -104,4 +104,3 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
   ro.observe(canvas);
   return {canvas,refresh,fit,zoom,focus,mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
 }
-

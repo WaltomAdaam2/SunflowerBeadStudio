@@ -39,3 +39,15 @@ test('double mirror and centering 35 × 66 on 50 × 70',()=>{
   assert.equal(transform(doc,{rows:65}).lost,1);
 });
 
+test('detects a bounded grid with an unrelated header and blank lower margin', async()=>{
+  const {detectGrid}=await import('../src/recognition.js');
+  const width=133,height=120,data=new Uint8ClampedArray(width*height*4).fill(255);
+  function dot(x,y){const i=(y*width+x)*4;data[i]=data[i+1]=data[i+2]=42;}
+  for(let y=22;y<=86;y++)for(let x=10;x<=106;x++){
+    if((x-10)%16===0||(y-22)%16===0)dot(x,y);
+  }
+  for(let x=30;x<52;x++)dot(x,5);
+  const g=detectGrid({width,height,data});
+  assert.ok(g);assert.equal(g.cols,6);assert.equal(g.rows,4);
+  assert.ok(Math.abs(g.x-10)<=1&&Math.abs(g.y-22)<=1);
+});

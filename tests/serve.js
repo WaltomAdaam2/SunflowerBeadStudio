@@ -13,5 +13,4 @@ createServer(async(req,res)=>{
     const data=await readFile(path);
     res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'});res.end(data);
   }catch{res.writeHead(404);res.end();}
-}).listen(4178,'127.0.0.1');
-
+}).listen(Number(process.env.PW_PORT||4178),'127.0.0.1');

@@ -98,7 +98,7 @@ dialog{width:min(400px,calc(100% - 28px));padding:22px;color:var(--text);backgro
   .palette-top{min-height:38px;padding:2px 8px;flex-shrink:0}.palette-top button{min-height:36px}
   .palette-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:6px 8px;overflow:auto}.palette-content h2{display:none}
   .palette-content>.field,.slider{font-size:.77rem}.palette-content select{min-height:32px;padding:2px}.palette-content>button{font-size:.78rem;min-height:34px}
-  .swatches{display:flex;grid-column:1/-1;grid-row:2;overflow-x:auto;overflow-y:hidden}.swatches button{flex:none;min-height:38px}.swatch-row{gap:5px}.swatch-row i{width:14px;height:14px}
+  .swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;grid-row:2;max-height:94px;overflow-y:auto;scrollbar-width:thin}.swatches button{min-height:40px}.swatch-row{gap:5px}.swatch-row i{width:14px;height:14px}
   .canvas-tools{padding:3px;gap:3px}.canvas-tools button{min-height:38px}.canvas-tools output{font-size:.76rem}
   .steps{gap:6px 10px;margin-bottom:14px}.steps li{font-size:.8rem}
   .conversion-grid,.review-grid{grid-template-columns:100%}.image-stage{min-height:140px}.calibration{max-height:50dvh}

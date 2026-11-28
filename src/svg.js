@@ -1,11 +1,12 @@
 import { board, canonical, counts, dimension, palette } from './model.js';
 
 const attr = (node, names) => names.map(n => node.getAttribute(n)).find(v => v != null && v !== '');
+let colorContext;
 function fill(element, fallback) {
   const style = element?.getAttribute('style') || '';
   const value = /(?:^|;)\s*fill\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim() || element?.getAttribute('fill') || fallback;
   if (!value || !/^(?:#[\da-f]{3,8}|rgb[a]?\([\d.% ,/]+\)|[a-z]+)$/i.test(value) || !CSS.supports('color',value)) return fallback;
-  const ctx = document.createElement('canvas').getContext('2d');
+  const ctx = colorContext ||= document.createElement('canvas').getContext('2d');
   ctx.fillStyle=value;
   const result=ctx.fillStyle;
   return /^#[\da-f]{6}$/i.test(result) ? result : fallback;
@@ -38,8 +39,13 @@ export function importSvg(xml, name, ask) {
   }));
   const label = [...svg.querySelectorAll('title,desc,text')].map(n=>n.textContent).join(' ');
   const named=/(?:拼板|画布|网格|board|grid|canvas)(?:尺寸|大小|\s+size)?\s*[:：]?\s*(\d+)\s*[×xX*]\s*(\d+)/i.exec(label);
-  let rows=Number(attr(svg,['data-rows','data-grid-rows','data-board-rows'])||named?.[2]||gridCount(svg,false));
-  let cols=Number(attr(svg,['data-cols','data-columns','data-grid-cols','data-board-cols'])||named?.[1]||gridCount(svg,true));
+  let metadata={};
+  try {
+    const parsed=JSON.parse(svg.querySelector('metadata')?.textContent||'{}');
+    metadata=parsed?.board??parsed??{};
+  } catch { /* Legacy diagrams may use RDF or plain text metadata. */ }
+  let rows=Number(attr(svg,['data-rows','data-grid-rows','data-board-rows'])||metadata.rows||named?.[2]||gridCount(svg,false));
+  let cols=Number(attr(svg,['data-cols','data-columns','data-grid-cols','data-board-cols'])||metadata.cols||metadata.columns||named?.[1]||gridCount(svg,true));
   const max=positions.reduce((m,[r,c])=>[Math.max(m[0],r),Math.max(m[1],c)],[-1,-1]);
   let base=attr(svg,['data-base','data-index-base']);
   if(base==null) base=positions.some(([r,c])=>r===0||c===0)?0: (max[0]===rows || max[1]===cols)?1:ask('base','1');
@@ -69,4 +75,3 @@ export function differences(doc) {
   return Object.entries(doc.legend||{}).filter(([k,v])=>(actual[k]||0)!==v)
     .map(([k,v])=>k+' · '+v+' → '+(actual[k]||0));
 }
-

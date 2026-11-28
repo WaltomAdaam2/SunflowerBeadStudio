@@ -19,7 +19,13 @@ export const list=()=>op('patterns','readonly',tx=>tx.objectStore('patterns').ge
 export const last=()=>op('state','readonly',tx=>tx.objectStore('state').get('last'));
 export const current=id=>op('state','readwrite',tx=>tx.objectStore('state').put(id,'last'));
 export const put=doc=>op('patterns','readwrite',tx=>tx.objectStore('patterns').put(doc));
-export const remove=id=>op('patterns','readwrite',tx=>tx.objectStore('patterns').delete(id));
+export const remove=id=>op(['patterns','state'],'readwrite',tx=>{
+  tx.objectStore('patterns').delete(id);
+  const state=tx.objectStore('state');
+  state.delete('view:'+id);
+  const request=state.get('last');
+  request.onsuccess=()=>{if(request.result===id)state.delete('last');};
+});
 export const clear=()=>op(['patterns','state'],'readwrite',tx=>{tx.objectStore('patterns').clear();tx.objectStore('state').clear();});
 
 export const rememberView=(id,v)=>op('state','readwrite',tx=>tx.objectStore('state').put(v,'view:'+id));

@@ -74,7 +74,7 @@ function library(){
   main.append(el('div',{class:'library'},el('h1',{},t('图纸工作台','Pattern workbench')),
     last?el('section',{class:'resume'},thumbnail(last),el('div',{},el('small',{},t('上次打开','Last opened')),el('h2',{},last.name),el('p',{},meta(last))),button(t('继续上次图纸','Resume pattern'),()=>openDoc(last),'primary')):null,actions,
     el('section',{class:'collection'},el('h2',{},t('我的图纸','My patterns')),docs.length?el('div',{class:'cards'},docs.map(d=>el('article',{},button(el('span',{class:'cardbody'},thumbnail(d),el('strong',{},d.name),el('small',{},meta(d))),()=>openDoc(d),'card-open'),
-      button(t('删除','Delete'),async()=>{if(!confirm(t('删除图纸「','Delete “')+d.name+t('」？','”?')))return;try{await db.remove(d.id);docs=docs.filter(x=>x!==d);views.delete(d.id);if(lastId===d.id){lastId=null;await db.current(null);}render();}catch{notice(message('storage'));}},'quiet danger')))):
+      button(t('删除','Delete'),async()=>{if(!confirm(t('删除图纸「','Delete “')+d.name+t('」？','”?')))return;try{await db.remove(d.id);docs=docs.filter(x=>x!==d);views.delete(d.id);if(lastId===d.id)lastId=null;render();}catch{notice(message('storage'));}},'quiet danger')))):
       el('div',{class:'empty'},el('strong',{},t('图纸库还是空的','Your library is empty')),el('p',{},t('导入第一张图纸后，就能在这里接着拼。','Import your first pattern to pick up where you left off.'))))));
 }
 function flowerBoard(){
@@ -95,18 +95,23 @@ function viewer(){
   window.addEventListener('pagehide',flush);
   dispose=()=>{flush();window.removeEventListener('pagehide',flush);board.destroy();};
   const badge=el('span'),panel=el('aside',{class:'palette-panel'});
+  const clearSelection=button(t('显示全部','Show all'),()=>{v.selected=null;swatches();board.refresh();remember(d);});
+  clearSelection.title=t('清除选色并显示全部颜色','Clear selection and show all colors');
   function swatches(){
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.code:null;
+    clearSelection.disabled=!v.selected;
     badge.textContent=v.selected?v.selected+' · '+(items.find(x=>x.code===v.selected)?.count||0)+t(' 颗',' beads'):t('全部颜色','All colors');
     list.replaceChildren(...ordered(items,v.sort).map(item=>{
       const chosen=v.selected===item.code;
       const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads')),chosen?'✓':''),()=>{v.selected=chosen?null:item.code;swatches();board.refresh();remember(d);},chosen?'chosen':'');
-      b.setAttribute('aria-pressed',String(chosen));return b;}));
+      b.dataset.code=item.code;b.setAttribute('aria-pressed',String(chosen));return b;}));
+    if(focused)[...list.children].find(b=>b.dataset.code===focused)?.focus({preventScroll:true});
   }
   const visible=el('output',{},v.visibility+'%'),range=el('input',{type:'range','aria-label':t('其他颜色可见度','Other colors'),min:0,max:100,value:v.visibility,oninput:()=>{v.visibility=Number(range.value);visible.textContent=v.visibility+'%';board.refresh();saveSoon();}});
   const toggle=button(t('收起色表','Collapse palette'),()=>{collapsed=!collapsed;panel.classList.toggle('folded',collapsed);toggle.textContent=collapsed?t('展开色表','Show palette'):t('收起色表','Collapse palette');toggle.setAttribute('aria-expanded',String(!collapsed));});
   toggle.setAttribute('aria-expanded','true');
   panel.append(el('div',{class:'palette-top'},badge,toggle),el('div',{class:'palette-content'},el('h2',{},t('MARD 色表','MARD palette')),field(t('排序','Sort'),select(sortOptions(),v.sort,m=>{v.sort=m;swatches();remember(d);})),
-    el('label',{class:'slider'},el('span',{},t('其他颜色可见度','Other colors'),visible),range),button(t('显示全部','Show all'),()=>{v.selected=null;swatches();board.refresh();remember(d);}),list));
+    el('label',{class:'slider'},el('span',{},t('其他颜色可见度','Other colors'),visible),range),clearSelection,list));
   const pending=d.cells.some(c=>c?.pending);
   const diff=differences(d);
   main.append(el('section',{class:'workspace'},el('div',{class:'work-title'},el('div',{},el('h1',{},d.name),el('small',{},meta(d))),
@@ -131,5 +136,3 @@ try{
   active=docs.find(d=>d.id===lastId);if(active)route='viewer';
 }catch{notice(message('storage'));}
 render();if(prefsFailed)notice(message('storage'));
-
-

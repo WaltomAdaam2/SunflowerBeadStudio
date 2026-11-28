@@ -4,7 +4,7 @@ import {el,t,button,field,select,message,notice,saveFile} from './ui.js';
 import {differences} from './svg.js';
 
 let stage=0,source=null,grid=null,doc=null,index=0,history=[],view,side='result',session,worker,sequence=0;
-let detecting=false,running=false,progress=0,detected=false,legend='',layout,format,originalName='',loadId=0;
+let detecting=false,running=false,progress=0,detected=false,legend='',legendBox=null,format,originalName='',loadId=0;
 function newView(){return {zoom:1,cx:null,cy:null,selected:null,visibility:100};}
 function stopWorker(){worker?.terminate();worker=null;sequence++;detecting=false;running=false;}
 function redraw(){session?.draw();}
@@ -45,7 +45,7 @@ async function choose(file){
     if(img.width*img.height>36000000)throw Error('file');
     const c=el('canvas',{width:img.width,height:img.height}),ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);
-    stopWorker();source=c;originalName=file.name.replace(/\.[^.]+$/,'');doc=null;legend='';format=null;
+    stopWorker();source=c;originalName=file.name.replace(/\.[^.]+$/,'');doc=null;legend='';legendBox=null;format=null;
     grid={x:0,y:0,w:c.width,h:c.height,cols:Math.min(20,c.width),rows:Math.min(20,c.height)};
     stage=1;detected=false;startWorker();detecting=true;redraw();
   }catch(e){notice(message(e.message==='file'?e:'image'));}finally{URL.revokeObjectURL(url);}
@@ -55,7 +55,8 @@ function parseLegend(s){
   for(const line of s.split(/[,;\n]/)){
     if(!line.trim())continue;
     const m=/^\s*([a-z]\d+)\s*[:：=x×\s]\s*(\d+)\s*$/i.exec(line);
-    if(m)out[m[1].toUpperCase()]=Number(m[2]);
+    if(!m || !Number.isSafeInteger(Number(m[2])))throw Error('legend');
+    out[m[1].toUpperCase()]=Number(m[2]);
   }
   return out;
 }
@@ -63,6 +64,7 @@ async function recognize(){
   try{
     dimension(grid.cols);dimension(grid.rows);
     if(![grid.x,grid.y,grid.w,grid.h].every(Number.isInteger)||grid.x<0||grid.y<0||grid.w<grid.cols||grid.h<grid.rows||grid.x+grid.w>source.width||grid.y+grid.h>source.height)throw Error('crop');
+    const legendCodes=Object.keys(parseLegend(legend));
     if(!worker)startWorker();
     running=true;progress=0;redraw();
     let atlas;
@@ -70,7 +72,7 @@ async function recognize(){
       const {templates}=await import('./recognition.js');
       atlas=templates((w,h)=>el('canvas',{width:w,height:h}));
     }
-    worker?.postMessage({type:'read',grid,atlas});
+    worker?.postMessage({type:'read',grid,atlas,legend:legendCodes});
   }catch(e){running=false;redraw();notice(message(e));}
 }
 function number(value,onchange,min=0,max=500){
@@ -92,28 +94,49 @@ function calibration(root){
     for(let r=1;r<Math.min(rows,501);r++){ctx.moveTo(x,y+r*h/rows);ctx.lineTo(x+w,y+r*h/rows);}
     ctx.stroke();ctx.lineWidth=2/sx;ctx.strokeStyle='#1b62bb';ctx.strokeRect(x,y,w,h);ctx.restore();
   }
-  let start;
+  let start,selectLegend=false;
+  const legendPreview=el('canvas',{class:'legend-crop',hidden:!legendBox});
+  function showLegend(){
+    if(!legendBox)return;
+    const {x,y,w,h}=legendBox,scale=Math.min(1,720/w,320/h);
+    legendPreview.hidden=false;legendPreview.width=Math.max(1,Math.round(w*scale));legendPreview.height=Math.max(1,Math.round(h*scale));
+    legendPreview.getContext('2d').drawImage(source,x,y,w,h,0,0,legendPreview.width,legendPreview.height);
+  }
+  showLegend();
+  const cropLegend=button(t('在原图框选用量表','Select legend on image'),()=>{
+    selectLegend=!selectLegend;cropLegend.setAttribute('aria-pressed',String(selectLegend));
+    if(selectLegend)preview.scrollIntoView({block:'nearest'});
+  });
   function point(e){const b=preview.getBoundingClientRect();return {x:Math.round(Math.max(0,Math.min(source.width,(e.clientX-b.left)*source.width/b.width))),y:Math.round(Math.max(0,Math.min(source.height,(e.clientY-b.top)*source.height/b.height)))};}
   preview.onpointerdown=e=>{if(running||detecting)return;start=point(e);preview.setPointerCapture(e.pointerId);};
-  preview.onpointermove=e=>{if(!start)return;const p=point(e);Object.assign(grid,{x:Math.min(p.x,start.x),y:Math.min(p.y,start.y),w:Math.max(1,Math.abs(p.x-start.x)),h:Math.max(1,Math.abs(p.y-start.y))});for(const k of ['x','y','w','h'])controls[k].value=grid[k];paint();};
-  preview.onpointerup=preview.onpointercancel=()=>start=null;
+  preview.onpointermove=e=>{
+    if(!start)return;
+    const p=point(e),box={x:Math.min(p.x,start.x),y:Math.min(p.y,start.y),w:Math.max(1,Math.abs(p.x-start.x)),h:Math.max(1,Math.abs(p.y-start.y))};
+    if(selectLegend){
+      legendBox=box;paint();const ctx=preview.getContext('2d');
+      ctx.strokeStyle='#2943b2';ctx.strokeRect(box.x*ratio,box.y*ratio,box.w*ratio,box.h*ratio);showLegend();
+    }else{
+      Object.assign(grid,box);for(const k of ['x','y','w','h'])controls[k].value=grid[k];paint();
+    }
+  };
+  preview.onpointerup=preview.onpointercancel=()=>{start=null;selectLegend=false;cropLegend.setAttribute('aria-pressed','false');};
   const labels={x:t('左边界 px','Left px'),y:t('上边界 px','Top px'),w:t('区域宽 px','Width px'),h:t('区域高 px','Height px'),cols:t('列数','Columns'),rows:t('行数','Rows')};
   const params=el('div',{class:'numbers'},Object.entries(labels).map(([k,l])=>{
     const max=['cols','rows'].includes(k)?500:['x','w'].includes(k)?source.width:source.height;
     const input=number(grid[k],v=>{grid[k]=v;paint();},['x','y'].includes(k)?0:1,max);
     controls[k]=input;input.disabled=detecting||running;return field(l,input);
   }));
-  const text=el('textarea',{rows:3,placeholder:'H2: 266\nB12: 15',oninput:()=>legend=text.value});text.value=legend;
+  const text=el('textarea',{rows:3,placeholder:'H2: 266\nB12: 15',oninput:()=>legend=text.value});text.value=legend;text.disabled=running;
   const status=el('output',{'aria-live':'polite'}),bar=el('progress',{max:1,value:progress});
   session.progress=()=>{status.textContent=t('已读取 ','Read ')+Math.round(progress*100)+'%';bar.value=progress;};session.progress();
   const go=button(t('识别格子','Read cells'),recognize,'primary');go.disabled=detecting||running;
   root.append(el('div',{class:'conversion-grid'},el('div',{class:'image-stage'},preview),el('section',{class:'edit-panel'},el('h2',{},t('校准网格','Calibrate grid')),
     el('p',{},detecting?t('正在检测网格…','Detecting the grid…'):detected?t('已检测到网格。核对边界和行列，可在原图上重新框选。','Grid detected. Check the bounds and dimensions, or drag a new crop.') :t('请拖动框选拼板并输入行列数。范围内只保留要识别的格子。','Drag around just the cells and enter the row and column counts.')),
-    params,el('details',{},el('summary',{},t('原图用量表（可选）','Source legend (optional)')),field(t('每行输入色号和数量','Enter one code and count per line'),text)),go,
+    params,el('details',{},el('summary',{},t('原图用量表（可选）','Source legend (optional)')),cropLegend,legendPreview,field(t('每行输入色号和数量','Enter one code and count per line'),text)),go,
     running||detecting?button(t('取消','Cancel'),()=>{stopWorker();redraw();notice(message('cancelled'));}):null,running?el('div',{},bar,status):null)));
   paint();
 }
-const groupKey=c=>!c?'empty':c.pending?'pending:'+c.color:'code:'+c.code;
+const groupKey=c=>!c?'empty':c.pending?'pending:'+(c.code||c.color):'code:'+c.code;
 function review(root){
   const pending=doc.cells.reduce((n,c)=>n+Number(!!c?.pending),0),curr=doc.cells[index];
   const original=source?{image:source,...grid}:null;
@@ -223,4 +246,3 @@ export function mount(root,onSave){
   local.draw();
   return ()=>{local.cleanup?.();if(session===local)session=null;};
 }
-
