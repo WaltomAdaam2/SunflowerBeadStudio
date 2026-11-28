@@ -27,7 +27,8 @@ function fresh(){
   document.documentElement.lang=settings.lang==='en'?'en':'zh-CN';document.documentElement.dataset.theme=settings.theme;
   document.title=t('向日葵拼豆助手','Sunflower Bead Studio');
   document.querySelector('meta[name=theme-color]').content=settings.theme==='dark'?'#20241e':'#faf9f3';
-  top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),t('向日葵拼豆助手','Sunflower Bead Studio')),()=>navigate('library'),'brand-btn'),
+  const brand=button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),el('span',{class:'brand-full'},t('向日葵拼豆助手','Sunflower Bead Studio')),el('span',{class:'brand-short'},route==='library'?t('向日葵拼豆助手','Sunflower Studio'):t('返回图纸库','Back to library'))),()=>navigate('library'),'brand-btn');
+  top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),brand,
     el('nav',{'aria-label':t('主导航','Main navigation')},button(t('图纸库','Library'),()=>navigate('library'),route==='library'?'nav active':'nav'),button(t('转换器','Converter'),()=>navigate('convert'),route==='convert'?'nav active':'nav')),
     el('div',{class:'utilities'},button(settings.lang==='zh'?'English':'中文',()=>{settings.lang=settings.lang==='zh'?'en':'zh';persistSettings();render();}),button(t('设置','Settings'),showSettings)));
 }
@@ -99,8 +100,8 @@ function viewer(){
   clearSelection.title=t('清除选色并显示全部颜色','Clear selection and show all colors');
   function swatches(){
     const focused=list.contains(document.activeElement)?document.activeElement.dataset.code:null;
-    clearSelection.disabled=!v.selected;
-    badge.textContent=v.selected?v.selected+' · '+(items.find(x=>x.code===v.selected)?.count||0)+t(' 颗',' beads'):t('全部颜色','All colors');
+    highlightTools.hidden=!v.selected;
+    badge.textContent=v.selected?v.selected+' · '+(items.find(x=>x.code===v.selected)?.count||0)+t(' 颗',' beads'):t('色表','Palette')+' · '+items.length;
     list.replaceChildren(...ordered(items,v.sort).map(item=>{
       const chosen=v.selected===item.code;
       const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads')),chosen?'✓':''),()=>{v.selected=chosen?null:item.code;swatches();board.refresh();remember(d);},chosen?'chosen':'');
@@ -108,10 +109,18 @@ function viewer(){
     if(focused)[...list.children].find(b=>b.dataset.code===focused)?.focus({preventScroll:true});
   }
   const visible=el('output',{},v.visibility+'%'),range=el('input',{type:'range','aria-label':t('其他颜色可见度','Other colors'),min:0,max:100,value:v.visibility,oninput:()=>{v.visibility=Number(range.value);visible.textContent=v.visibility+'%';board.refresh();saveSoon();}});
-  const toggle=button(t('收起色表','Collapse palette'),()=>{collapsed=!collapsed;panel.classList.toggle('folded',collapsed);toggle.textContent=collapsed?t('展开色表','Show palette'):t('收起色表','Collapse palette');toggle.setAttribute('aria-expanded',String(!collapsed));});
+  const toggle=button(t('收起','Hide'),()=>{
+    collapsed=!collapsed;panel.classList.toggle('folded',collapsed);
+    toggle.textContent=collapsed?t('展开色表','Show palette'):t('收起','Hide');
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+  },'quiet');
   toggle.setAttribute('aria-expanded','true');
-  panel.append(el('div',{class:'palette-top'},badge,toggle),el('div',{class:'palette-content'},el('h2',{},t('MARD 色表','MARD palette')),field(t('排序','Sort'),select(sortOptions(),v.sort,m=>{v.sort=m;swatches();remember(d);})),
-    el('label',{class:'slider'},el('span',{},t('其他颜色可见度','Other colors'),visible),range),clearSelection,list));
+  const sorter=select(sortOptions(),v.sort,m=>{v.sort=m;swatches();remember(d);});
+  sorter.setAttribute('aria-label',t('排序','Sort'));
+  const highlightTools=el('div',{class:'highlight-tools'},
+    el('label',{class:'slider'},el('span',{},t('其他颜色可见度','Other colors'),visible),range),clearSelection);
+  panel.append(el('div',{class:'palette-top'},badge,sorter,toggle),
+    el('div',{class:'palette-content'},list,highlightTools));
   const pending=d.cells.some(c=>c?.pending);
   const diff=differences(d);
   main.append(el('section',{class:'workspace'},el('div',{class:'work-title'},el('div',{},el('h1',{},d.name),el('small',{},meta(d))),

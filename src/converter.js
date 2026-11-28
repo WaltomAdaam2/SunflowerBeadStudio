@@ -121,10 +121,10 @@ function calibration(root){
   };
   preview.onpointerup=preview.onpointercancel=()=>{start=null;selectLegend=false;cropLegend.setAttribute('aria-pressed','false');};
   const labels={x:t('左边界 px','Left px'),y:t('上边界 px','Top px'),w:t('区域宽 px','Width px'),h:t('区域高 px','Height px'),cols:t('列数','Columns'),rows:t('行数','Rows')};
-  const params=el('div',{class:'numbers'},Object.entries(labels).map(([k,l])=>{
+  const inputFields=Object.fromEntries(Object.entries(labels).map(([k,l])=>{
     const max=['cols','rows'].includes(k)?500:['x','w'].includes(k)?source.width:source.height;
     const input=number(grid[k],v=>{grid[k]=v;paint();},['x','y'].includes(k)?0:1,max);
-    controls[k]=input;input.disabled=detecting||running;return field(l,input);
+    controls[k]=input;input.disabled=detecting||running;return [k,field(l,input)];
   }));
   const text=el('textarea',{rows:3,placeholder:'H2: 266\nB12: 15',oninput:()=>legend=text.value});text.value=legend;text.disabled=running;
   const status=el('output',{'aria-live':'polite'}),bar=el('progress',{max:1,value:progress});
@@ -132,7 +132,9 @@ function calibration(root){
   const go=button(t('识别格子','Read cells'),recognize,'primary');go.disabled=detecting||running;
   root.append(el('div',{class:'conversion-grid'},el('div',{class:'image-stage'},preview),el('section',{class:'edit-panel'},el('h2',{},t('校准网格','Calibrate grid')),
     el('p',{},detecting?t('正在检测网格…','Detecting the grid…'):detected?t('已检测到网格。核对边界和行列，可在原图上重新框选。','Grid detected. Check the bounds and dimensions, or drag a new crop.') :t('请拖动框选拼板并输入行列数。范围内只保留要识别的格子。','Drag around just the cells and enter the row and column counts.')),
-    params,el('details',{},el('summary',{},t('原图用量表（可选）','Source legend (optional)')),cropLegend,legendPreview,field(t('每行输入色号和数量','Enter one code and count per line'),text)),go,
+    el('div',{class:'numbers'},inputFields.cols,inputFields.rows),go,
+    el('details',{},el('summary',{},t('精确调整边界','Fine-tune bounds')),el('div',{class:'numbers'},inputFields.x,inputFields.y,inputFields.w,inputFields.h)),
+    el('details',{},el('summary',{},t('原图用量表（可选）','Source legend (optional)')),cropLegend,legendPreview,field(t('每行输入色号和数量','Enter one code and count per line'),text)),
     running||detecting?button(t('取消','Cancel'),()=>{stopWorker();redraw();notice(message('cancelled'));}):null,running?el('div',{},bar,status):null)));
   paint();
 }
@@ -151,18 +153,20 @@ function review(root){
   }
   session.cleanup=()=>boards.forEach(b=>b.destroy());
   const zoomBoard=()=>side==='source'&&original?boards[0]:boards.at(-1);
-  function jump(dir){for(let j=1;j<=doc.cells.length;j++){const i=(index+dir*j+doc.cells.length)%doc.cells.length;if(doc.cells[i]?.pending){index=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;redraw();return;}}}
+  function jump(dir){for(let j=1;j<=doc.cells.length;j++){const i=(index+dir*j+doc.cells.length)%doc.cells.length;if(doc.cells[i]?.pending){index=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;return;}}}
   const code=el('input',{type:'text',list:'codes',maxlength:8,placeholder:'H2',value:curr?.code||curr?.guess||'',autocomplete:'off'});
   function apply(empty,batch){
     const raw=code.value.trim().toUpperCase(),key=canonical(raw);
     if(!empty&&!key){notice(t('请选择经典 221 色中的有效色号。','Choose a valid code in the classic 221 palette.'));return;}
     const indices=batch?doc.cells.flatMap((c,i)=>groupKey(c)===groupKey(curr)?[i]:[]):[index];
     if(batch&&!confirm(t('将修改 ','Change ')+indices.length+t(' 个格子，继续？',' cells?')))return;
-    history.push(indices.map(i=>[i,doc.cells[i]]));
+    history.push({index,changes:indices.map(i=>[i,doc.cells[i]])});
     for(const i of indices)doc.cells[i]=empty?null:{code:raw,color:doc.cells[i]?.color||palette[key]};
+    if(curr?.pending)jump(1);
     redraw();
   }
-  const undo=button(t('撤销上次修改','Undo last edit'),()=>{for(const [i,cell] of history.pop())doc.cells[i]=cell;redraw();});undo.disabled=!history.length;
+  const undo=button(t('撤销上次修改','Undo last edit'),()=>{const last=history.pop();for(const [i,cell] of last.changes)doc.cells[i]=cell;index=last.index;view.cx=index%doc.cols+.5;view.cy=Math.floor(index/doc.cols)+.5;redraw();});undo.disabled=!history.length;
+  code.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply(false,false);}};
   const next=button(t('方向与导出','Layout & export'),()=>{stage=3;format=null;redraw();},'primary');next.disabled=pending>0;
   const inspection=el('div',{class:'inspection'});
   if(source){
@@ -173,14 +177,14 @@ function review(root){
   inspection.append(el('div',{},el('strong',{},t('行 ','Row ')+(Math.floor(index/doc.cols)+1)+t(' · 列 ',' · Col ')+(index%doc.cols+1)),
     el('p',{},curr?.pending?t('待确认','Pending'):curr?.code||t('空格','Empty')),curr?.pending&&(curr.guess||curr.code)?el('p',{},t('原编号 / 推测：','Original / suggested: ')+(curr.code||curr.guess)):null));
   const diff=differences(doc);
-  const nav=[button(t('上一个','Previous'),()=>jump(-1)),button(t('下一个','Next'),()=>jump(1))];nav.forEach(b=>b.disabled=!pending);
+  const nav=[button(t('上一个','Previous'),()=>{jump(-1);redraw();}),button(t('下一个','Next'),()=>{jump(1);redraw();})];nav.forEach(b=>b.disabled=!pending);
   root.append(el('div',{class:'review-grid'},el('div',{},panels,el('div',{class:'actions'},original?button(side==='source'?t('看识别结果','Show result'):t('看原图','Show source'),()=>{side=side==='source'?'result':'source';redraw();},'switch-source'):null,
     button('−',()=>zoomBoard().zoom(.8)),button('+',()=>zoomBoard().zoom(1.25)),button(t('全图','Fit'),()=>zoomBoard().fit()))),
     el('section',{class:'edit-panel'},el('h2',{},t('逐格校对','Review cells')),el('strong',{},t('待确认 ','Pending ')+pending),el('div',{class:'actions'},nav),inspection,field(t('MARD 色号','MARD code'),code),
       el('datalist',{id:'codes'},Object.keys(palette).map(value=>el('option',{value}))),
-      el('div',{class:'actions'},button(t('应用到此格','Set cell'),()=>apply(false,false)),button(t('设为空格','Set empty'),()=>apply(true,false))),
-      el('div',{class:'actions'},button(t('批量改色号','Batch set code'),()=>apply(false,true)),button(t('批量设为空','Batch empty'),()=>apply(true,true))),
-      undo,doc.legend&&Object.keys(doc.legend).length?el('details',{open:true},el('summary',{},t('用量核对','Check quantities')),Object.entries(doc.legend).map(([k,v])=>{
+      el('div',{class:'actions'},button(t('应用到此格','Set cell'),()=>apply(false,false),'primary'),button(t('设为空格','Set empty'),()=>apply(true,false))),
+      el('details',{},el('summary',{},t('批量修改','Batch edit')),el('div',{class:'actions'},button(t('批量改色号','Batch set code'),()=>apply(false,true)),button(t('批量设为空','Batch empty'),()=>apply(true,true)))),
+      history.length?undo:null,doc.legend&&Object.keys(doc.legend).length?el('details',{open:true},el('summary',{},t('用量核对','Check quantities')),Object.entries(doc.legend).map(([k,v])=>{
         const n=counts(doc).find(c=>c.code===k)?.count||0;return el('p',{},k+' · '+v+' → '+n+' ('+(n-v)+')');
       }),diff.length?null:el('small',{},t('数量一致，仍请逐格核对。','Counts agree. Check individual cells too.'))):null,next)));
 }

@@ -48,6 +48,7 @@ test('real pixels, worker recognition, explicit blank, correction, mirror and re
   await page.getByRole('button',{name:'图片转图纸'}).click();
   await page.locator('input[accept*=".png"]').setInputFiles({name:'Garden.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await expect(page.getByRole('button',{name:'识别格子'})).toBeEnabled();
+  await page.getByText('精确调整边界',{exact:true}).click();
   await page.getByLabel('区域宽 px').fill('192');await page.getByLabel('区域高 px').fill('128');
   await page.getByLabel('左边界 px').fill('0');await page.getByLabel('上边界 px').fill('0');
   await page.getByLabel('列数').fill('3');await page.getByLabel('行数').fill('2');
@@ -61,7 +62,7 @@ test('real pixels, worker recognition, explicit blank, correction, mirror and re
     if(position.includes('行 1 · 列 2')){await page.getByRole('button',{name:'下一个',exact:true}).click();}
     const suggested=await page.getByLabel('MARD 色号').inputValue();
     expect(['H2','A2','A1','B12']).toContain(suggested);
-    await page.getByRole('button',{name:'应用到此格'}).click();await page.getByRole('button',{name:'下一个',exact:true}).click();
+    await page.getByRole('button',{name:'应用到此格'}).click();
   }
   await expect(page.getByRole('button',{name:'方向与导出'})).toBeDisabled();
   await page.getByRole('button',{name:'设为空格',exact:true}).click();
@@ -148,4 +149,20 @@ test('capture home and populated workbench at real layout sizes', async({page},i
   await upload(page,{name:'花盘.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="70" data-cols="70" data-base="0">'+cells.join('')+'</svg>')});
   await expect(page.getByRole('heading',{name:'花盘'})).toBeVisible();
   for(const w of [390,1024]){await page.setViewportSize({width:w,height:820});await page.screenshot({path:info.outputPath('viewer-'+w+'.png')});}
+});
+test('phone has a single header row and correcting a cell advances to the next pending cell',async({page})=>{
+  await page.setViewportSize({width:390,height:820});
+  const f=fixture('Review');
+  f.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="3" data-cols="3" data-base="0"><g data-row="0" data-col="0" data-mard="P1"><rect fill="red"/></g><g data-row="2" data-col="1" data-mard="Z9"><rect fill="blue"/></g><g data-row="1" data-col="1" data-mard="H2"><rect fill="white"/></g></svg>');
+  await upload(page,f);await expect(page.getByRole('heading',{name:'Review'})).toBeVisible();
+  expect((await page.locator('header').boundingBox()).height).toBeLessThan(65);
+  expect((await page.locator('.drawing .board').boundingBox()).height).toBeGreaterThan(390);
+  await expect(page.getByRole('slider')).toBeHidden();await page.locator('.swatches button').first().click();
+  await expect(page.getByRole('slider')).toBeVisible();await page.getByRole('button',{name:'显示全部'}).click();
+  await page.getByRole('button',{name:'校对未知格'}).click();
+  await expect(page.getByRole('button',{name:'批量改色号'})).toBeHidden();
+  await page.getByLabel('MARD 色号').fill('A1');await page.getByLabel('MARD 色号').press('Enter');
+  await expect(page.locator('.inspection strong')).toHaveText('行 3 · 列 2');
+  await page.getByRole('button',{name:'撤销上次修改'}).click();
+  await expect(page.locator('.inspection strong')).toHaveText('行 1 · 列 1');await expect(page.getByText('待确认 2',{exact:true})).toBeVisible();
 });
