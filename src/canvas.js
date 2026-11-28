@@ -1,0 +1,107 @@
+import { ink,opacity } from './model.js';
+import { el,t } from './ui.js';
+
+// Store the centre in board coordinates so a resize keeps the same work area in view.
+export function patternCanvas(doc,view,onPick,onMove,source=null) {
+  const canvas=el('canvas',{class:'board',tabindex:'0','aria-label':t('拼板，方向键选格，加减键缩放','Bead board. Arrow keys select a cell. Plus and minus zoom.')});
+  const ctx=canvas.getContext('2d');
+  let frame=0,layout,selected=-1;
+  const pointers=new Map();
+  let moved=false,start;
+  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+  function draw() {
+    frame=0;
+    const W=canvas.clientWidth,H=canvas.clientHeight;
+    if (!W||!H) return;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    const pad=25,aw=Math.max(1,W-2*pad),ah=Math.max(1,H-2*pad);
+    const size=Math.min(aw/doc.cols,ah/doc.rows)*view.zoom;
+    function center(v,n,available) { const half=Math.min(n/2,available/size/2);return clamp(v??n/2,half,n-half); }
+    view.cx=center(view.cx,doc.cols,aw);view.cy=center(view.cy,doc.rows,ah);
+    const x=W/2-view.cx*size,y=H/2-view.cy*size;
+    layout={x,y,size,W,H};
+    const c0=clamp(Math.floor((pad-x)/size),0,doc.cols),c1=clamp(Math.ceil((W-x)/size),0,doc.cols);
+    const r0=clamp(Math.floor((pad-y)/size),0,doc.rows),r1=clamp(Math.ceil((H-y)/size),0,doc.rows);
+    ctx.save();ctx.beginPath();ctx.rect(pad,pad,W-pad,H-pad);ctx.clip();
+    ctx.fillStyle='#ebeae3';ctx.fillRect(x,y,doc.cols*size,doc.rows*size);
+    if(source) {
+      ctx.drawImage(source.image,source.x,source.y,source.w,source.h,x,y,doc.cols*size,doc.rows*size);
+    } else {
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='600 '+Math.min(18,size*.31)+'px sans-serif';
+      for(let r=r0;r<r1;r++) for(let c=c0;c<c1;c++){
+        const cell=doc.cells[r*doc.cols+c],px=x+c*size,py=y+r*size;
+        if(!cell) {
+          if(size>=7){ctx.fillStyle='#aaa99e';ctx.fillRect(px+size*.48,py+size*.48,Math.max(1,size*.045),Math.max(1,size*.045));}
+          continue;
+        }
+        ctx.globalAlpha=opacity(cell.code,view.selected,view.visibility);
+        ctx.fillStyle=cell.color;ctx.fillRect(px,py,size+.15,size+.15);
+        if(size>=19){ctx.fillStyle=ink(cell.color);ctx.fillText(cell.pending?'?':cell.code,px+size/2,py+size/2,size*.9);}
+        if(cell.pending&&size>=8){ctx.fillStyle='#96421c';ctx.fillRect(px+1,py+1,Math.min(5,size*.2),Math.min(5,size*.2));}
+        ctx.globalAlpha=1;
+      }
+    }
+    for(const vertical of [true,false]){
+      const first=vertical?c0:r0,last=vertical?c1:r1;
+      for(let n=first;n<=last;n++){
+        const p=(vertical?x:y)+size*n;
+        ctx.strokeStyle=n%5?'#78786969':'#d8a322';ctx.lineWidth=n%5?.6:1.45;
+        ctx.beginPath();ctx.moveTo(vertical?p:x,vertical?y:p);ctx.lineTo(vertical?p:x+doc.cols*size,vertical?y+doc.rows*size:p);ctx.stroke();
+      }
+    }
+    if(selected>=0){ctx.strokeStyle='#194dc6';ctx.lineWidth=3;ctx.strokeRect(x+(selected%doc.cols)*size+1,y+Math.floor(selected/doc.cols)*size+1,size-2,size-2);}
+    ctx.restore();
+    const gutterX=Math.max(0,x-pad),gutterY=Math.max(0,y-pad);
+    ctx.fillStyle=getComputedStyle(canvas).color;ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let c=c0;c<c1;c++) if(size>=15||c===0||(c+1)%5===0)ctx.fillText(String(c+1),x+(c+.5)*size,gutterY+pad/2);
+    for(let r=r0;r<r1;r++) if(size>=13||r===0||(r+1)%5===0)ctx.fillText(String(r+1),gutterX+pad/2,y+(r+.5)*size);
+  }
+  function refresh(){if(!frame) frame=requestAnimationFrame(draw);}
+  function fit(){Object.assign(view,{zoom:1,cx:doc.cols/2,cy:doc.rows/2});draw();onMove?.();}
+  function zoom(factor,px=layout.W/2,py=layout.H/2){
+    const {x,y,size,W,H}=layout;
+    const next=clamp(view.zoom*factor,1,Math.max(32,120*view.zoom/size));
+    const scale=size*next/view.zoom;
+    view.cx=(px-x)/size-(px-W/2)/scale;view.cy=(py-y)/size-(py-H/2)/scale;
+    view.zoom=next;draw();onMove?.();
+  }
+  const point=e=>{const b=canvas.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};};
+  canvas.addEventListener('wheel',e=>{e.preventDefault();if(layout){const p=point(e);zoom(Math.exp(-clamp(e.deltaY,-150,150)*.006),p.x,p.y);}},{passive:false});
+  canvas.onpointerdown=e=>{if(!layout)return;canvas.setPointerCapture(e.pointerId);const p=point(e);if(!pointers.size){start=p;moved=false;}else moved=true;pointers.set(e.pointerId,p);};
+  canvas.onpointermove=e=>{
+    if(!pointers.has(e.pointerId)||!layout)return;
+    const prev=[...pointers.values()],p=point(e),old=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,p);
+    if(pointers.size===1){
+      if(Math.hypot(p.x-start.x,p.y-start.y)>3)moved=true;
+      if(moved){view.cx-=(p.x-old.x)/layout.size;view.cy-=(p.y-old.y)/layout.size;draw();onMove?.();}
+    }else if(pointers.size===2){
+      const [a,b]=prev,[c,d]=pointers.values();
+      const before=Math.hypot(a.x-b.x,a.y-b.y),after=Math.hypot(c.x-d.x,c.y-d.y);
+      if(before>1&&after>1){zoom(after/before,(a.x+b.x)/2,(a.y+b.y)/2);
+        view.cx-=(c.x+d.x-a.x-b.x)/2/layout.size;view.cy-=(c.y+d.y-a.y-b.y)/2/layout.size;draw();onMove?.();}
+    }
+  };
+  canvas.onpointerup=e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.delete(e.pointerId);
+    if(!moved&&layout){const p=point(e), col=Math.floor((p.x-layout.x)/layout.size),row=Math.floor((p.y-layout.y)/layout.size);
+      if(col>=0&&row>=0&&col<doc.cols&&row<doc.rows&&p.x>=25&&p.y>=25){selected=row*doc.cols+col;onPick?.(selected);refresh();}}
+  };
+  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true;};
+  canvas.onkeydown=e=>{
+    if(!layout)return;
+    if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home')fit();else zoom(e.key==='-'?.8:1.25);return;}
+    const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-doc.cols,ArrowDown:doc.cols}[e.key];
+    if(delta){e.preventDefault();selected=clamp(selected<0?0:selected+delta,0,doc.cells.length-1);focus(selected);onPick?.(selected);}
+  };
+  function focus(i){selected=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;refresh();}
+  const ro=new ResizeObserver(refresh);
+  ro.observe(canvas);
+  return {canvas,refresh,fit,zoom,focus,mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
+}
+

@@ -1,0 +1,92 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+const fixture=(name='Fern',other='A2')=>({name:name+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" data-grid-rows="70" data-grid-cols="70"><title>${name}</title><g data-row="0" data-col="0" data-mard="H02"><rect fill="#ffffff"/></g><g data-row="32" data-col="25" data-mard="${other}"><rect fill="#ddaa33"/></g><g data-row="33" data-col="25" data-mard="A10"><rect style="fill:rgb(12, 32, 44)"/></g><text>H02 × 3</text></svg>`)});
+const upload=(p,files)=>p.locator('input[accept*=".svg"]').setInputFiles(files);
+test.beforeEach(async({page})=>{await page.goto('./');});
+test('first visit, language, theme and empty library',async({page})=>{
+  await expect(page.getByText('图纸库还是空的')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.getByRole('button',{name:'English'}).click();
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByLabel('Appearance').selectOption('dark');
+  await page.getByRole('button',{name:'Done'}).click();await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.getByText('Your library is empty')).toBeVisible();
+  expect(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/converter-|worker-/.test(u)))).toEqual([]);
+});
+test('legacy blank borders, per-pattern restore, sort, visibility and SVG round trip',async({page})=>{
+  await upload(page,[fixture(),fixture('Bud','B1')]);
+  await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();
+  await expect(page.getByText('70 × 70 · 3 色 · 3 颗')).toBeVisible();
+  await expect(page.getByText(/H02 · 3 → 1/)).toBeVisible();
+  const white=page.locator('.swatches button').filter({hasText:'H02'});
+  await white.click();
+  for(const sort of ['few','codeAsc','codeDesc','many']){await page.getByLabel('排序',{exact:true}).selectOption(sort);await expect(white).toHaveAttribute('aria-pressed','true');}
+  for(const v of ['0','50','100','15']){await page.locator('input[type=range]').fill(v);await expect(page.locator('.slider output')).toHaveText(v+'%');}
+  await page.getByRole('button',{name:'图纸库',exact:true}).click();
+  await page.locator('.card-open').filter({hasText:'Bud'}).click();
+  await page.locator('.swatches button').filter({hasText:'B1'}).click();await page.locator('input[type=range]').fill('25');
+  await page.waitForTimeout(250);await page.reload();
+  await expect(page.getByRole('heading',{name:'Bud'})).toBeVisible();await expect(page.locator('.slider output')).toHaveText('25%');
+  await expect(page.locator('.swatches .chosen')).toContainText('B1');
+  await page.getByRole('button',{name:'图纸库',exact:true}).click();await page.locator('.card-open').filter({hasText:'Fern'}).click();
+  await expect(page.locator('.slider output')).toHaveText('15%');await expect(page.locator('.swatches .chosen')).toContainText('H02');
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'下载 SVG'}).click();const bytes=await readFile(await (await download).path());
+  const result=await page.evaluate(s=>{const svg=new DOMParser().parseFromString(s,'image/svg+xml');return [...svg.querySelectorAll('[data-mard]')].map(g=>[g.dataset.row,g.dataset.col,g.dataset.mard,g.querySelector('rect').getAttribute('fill')]);},bytes.toString());
+  expect(result).toEqual([['0','0','H02','#ffffff'],['32','25','A2','#ddaa33'],['33','25','A10','#0c202c']]);
+  await upload(page,{name:'again.svg',mimeType:'image/svg+xml',buffer:bytes});await expect(page.getByText('70 × 70 · 3 色 · 3 颗')).toBeVisible();
+});
+test('real pixels, worker recognition, explicit blank, correction, mirror and reimport',async({page})=>{
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=192;c.height=128;const ctx=c.getContext('2d');
+    const cells=[['H2','#ffffff'],['','#ffffff'],['A2','#ffffd8'],['A1','#faf4c8'],['A1','#faf4c8'],['B12','#67b987']];
+    cells.forEach(([s,bg],i)=>{const x=i%3*64,y=Math.floor(i/3)*64;ctx.fillStyle=bg;ctx.fillRect(x,y,64,64);ctx.font='18px Arial';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(s,x+32,y+32);ctx.strokeStyle='#555';ctx.strokeRect(x+.5,y+.5,63,63);});
+    return c.toDataURL().split(',')[1];
+  });
+  await page.getByRole('button',{name:'图片转图纸'}).click();
+  await page.locator('input[accept*=".png"]').setInputFiles({name:'Garden.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await expect(page.getByRole('button',{name:'识别格子'})).toBeEnabled();
+  await page.getByLabel('区域宽 px').fill('192');await page.getByLabel('区域高 px').fill('128');
+  await page.getByLabel('左边界 px').fill('0');await page.getByLabel('上边界 px').fill('0');
+  await page.getByLabel('列数').fill('3');await page.getByLabel('行数').fill('2');
+  await page.getByRole('button',{name:'识别格子'}).click();
+  await expect(page.getByText('待确认 1',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'方向与导出'})).toBeDisabled();
+  await page.getByRole('button',{name:'设为空格',exact:true}).click();
+  await page.getByRole('button',{name:'撤销上次修改'}).click();await expect(page.getByText('待确认 1',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'设为空格',exact:true}).click();
+  await page.getByRole('button',{name:'方向与导出'}).click();
+  await page.getByLabel('方向',{exact:true}).selectOption('mirror');
+  const dl=page.waitForEvent('download');await page.getByRole('button',{name:'下载 SVG'}).click();
+  const svg=await readFile(await (await dl).path(),'utf8');
+  expect(svg).toContain('data-row="0" data-col="2" data-mard="H2"');expect(svg).toContain('data-row="0" data-col="0" data-mard="A2"');
+  expect(svg).not.toContain('data-row="0" data-col="1"');expect(svg).toContain('data-mard="B12"');
+  await page.getByRole('button',{name:'保存并打开查看器'}).click();
+  await expect(page.getByText('3 × 2 · 4 色 · 5 颗')).toBeVisible();
+  await upload(page,{name:'again.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});await expect(page.getByText('3 × 2 · 4 色 · 5 颗')).toBeVisible();
+});
+test('invalid imports preserve library and unknown codes require review',async({page})=>{
+  await upload(page,fixture());
+  for(const [data,msg] of [['<svg','SVG 文件损坏'],['<svg xmlns="http://www.w3.org/2000/svg"><path/></svg>','没有逐格坐标']]){
+    await upload(page,{name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from(data)});
+    await expect(page.locator('#notice')).toContainText(msg);await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();
+  }
+  await upload(page,fixture('Unknown','P1'));await page.getByRole('button',{name:'校对未知格'}).click();
+  await expect(page.getByRole('button',{name:'方向与导出'})).toBeDisabled();await page.getByLabel('MARD 色号').fill('H7');await page.getByRole('button',{name:'应用到此格'}).click();
+  await page.getByRole('button',{name:'方向与导出'}).click();await expect(page.getByRole('button',{name:'下载 SVG'})).toBeVisible();
+});
+test('responsive canvas and controls in both languages',async({page})=>{
+  await upload(page,fixture());
+  for(const lang of ['zh','en']){
+    if(lang==='en')await page.getByRole('button',{name:'English'}).click();
+    for(const [w,h] of [[360,780],[390,844],[768,1024],[1024,768],[1440,900],[667,375]]){
+      await page.setViewportSize({width:w,height:h});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+      const b=await page.locator('.board').boundingBox();expect(b.height).toBeGreaterThan(90);
+      await expect(page.locator('.palette-top button')).toBeVisible();
+    }
+  }
+});
+

@@ -1,0 +1,50 @@
+export const settings={lang:'zh',theme:'light',sort:'many'};
+export let prefsFailed=false;
+try {
+  const s=JSON.parse(localStorage.getItem('sunflower-settings')||'{}');
+  for(const [key,values] of Object.entries({lang:['zh','en'],theme:['light','dark'],sort:['many','few','codeAsc','codeDesc']})) if(values.includes(s[key])) settings[key]=s[key];
+} catch { prefsFailed=true; }
+export const t=(zh,en)=>settings.lang==='en'?en:zh;
+export function el(tag,attrs={},...children) {
+  const e=document.createElement(tag);
+  for(const [key,val] of Object.entries(attrs)) {
+    if(key.startsWith('on')) e.addEventListener(key.slice(2),val);
+    else if(key==='class') e.className=val;
+    else if(key==='style') Object.assign(e.style,val);
+    else if(val!=null && val!==false) e.setAttribute(key,val===true?'':String(val));
+  }
+  e.append(...children.flat().filter(x=>x!=null));
+  return e;
+}
+export const button=(label,click,cls='')=>el('button',{type:'button',class:cls,onclick:click,'aria-label':label==='+'?t('放大','Zoom in'):label==='−'?t('缩小','Zoom out'):null},label);
+export function field(label,input) { input.setAttribute('aria-label',label); return el('label',{class:'field'},el('span',{},label),input); }
+export function select(values,current,change) {
+  const s=el('select',{onchange:()=>change(s.value)},values.map(([v,label])=>el('option',{value:v},label)));
+  s.value=current;return s;
+}
+export function sortOptions(){return [['many',t('用量从多到少','Most beads first')],['few',t('用量从少到多','Fewest beads first')],['codeAsc',t('色号正序','Code ascending')],['codeDesc',t('色号倒序','Code descending')]];}
+const errors={
+  size:['拼板行列须为 1–500 的整数，请核对尺寸和起始编号。','Use 1–500 whole rows and columns. Check the board size and coordinate origin.'],
+  invalidSvg:['SVG 文件损坏，请重新选择文件。','Invalid SVG. Choose another file.'],
+  flatSvg:['没有逐格坐标和色号。请将图纸转存为 PNG，再使用「图片转图纸」。','No cell coordinates or codes. Save the artwork as PNG and use Image converter.'],
+  positions:['坐标越界或重复。请核对拼板尺寸与坐标起点。','Coordinates overlap or fall outside the board. Check its size and index base.'],
+  cancelled:['操作已取消。','Operation cancelled.'],
+  image:['无法读取这张图片，请选择有效的 PNG 或 JPEG。','Cannot read this image. Choose a valid PNG or JPEG.'],
+  unresolved:['请先确认所有待校对格。','Resolve all pending cells first.'],
+  storage:['浏览器未能保存数据。请在关闭页面前下载 SVG 备份。','Browser storage failed. Download an SVG before closing the page.'],
+  file:['文件过大或格式不受支持。','File is too large or has an unsupported format.'],
+  crop:['请检查区域边界，让每格至少包含一个像素。','Check the crop. Each cell needs at least one pixel.']
+};
+export function message(error) {const pair=errors[error?.message||error];return pair?t(...pair):t('操作失败，请重试。','Operation failed. Please try again.');}
+export function notice(s) {
+  const area=document.querySelector('#notice');
+  area.replaceChildren(el('span',{},s),button(t('关闭','Dismiss'),()=>area.replaceChildren()));
+}
+export function persistSettings(){try{localStorage.setItem('sunflower-settings',JSON.stringify(settings));}catch{notice(message('storage'));}}
+export function saveFile(name,svg) {
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  const a=el('a',{href:url,download:(name.replace(/[\\/:*?"<>|]/g,'_')||'pattern')+'.svg'});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+
