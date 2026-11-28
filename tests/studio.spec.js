@@ -225,3 +225,42 @@ test('wheel pans along both axes at fit and Ctrl-wheel zooms around its pointer'
   await board.click({position});await expect(info).toHaveText('轻触格子查看色号');
   await board.click({position:{x:position.x+size*4,y:position.y}});await expect(info).toContainText('行 38 · 列 40');
 });
+
+test('fullscreen can hide every palette edge and restore the highlighted color',async({page})=>{
+  await upload(page,fixture());
+  const color=page.locator('.swatches button').first();await color.click();
+  await page.getByRole('button',{name:'全屏',exact:true}).click();
+  const reader=page.locator('.workspace'),board=reader.locator('canvas');
+  for(const edge of ['top','left','bottom','right']){
+    await page.getByLabel('色栏位置').selectOption(edge);
+    await page.getByRole('button',{name:'收起',exact:true}).click();
+    await expect(reader.locator('button:visible')).toHaveCount(1);
+    const outer=await reader.boundingBox(),inner=await board.boundingBox();
+    expect(Math.abs(inner.width-outer.width)).toBeLessThan(2);
+    expect(Math.abs(inner.height-outer.height)).toBeLessThan(2);
+    const open=page.getByRole('button',{name:'展开色表'});await expect(open).toBeFocused();await open.press('Enter');
+    await expect(page.getByLabel('色栏位置')).toHaveValue(edge);await expect(color).toHaveAttribute('aria-pressed','true');
+  }
+  await page.getByRole('button',{name:'收起',exact:true}).click();await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'全屏',exact:true})).toBeVisible();
+  await expect(color).toBeVisible();
+});
+
+test('burst scrolling paints once and revisiting the library reuses its thumbnail',async({page})=>{
+  await upload(page,fixture());
+  const board=page.locator('.board');
+  const paints=await board.evaluate(async c=>{
+    const frame=()=>new Promise(requestAnimationFrame);await frame();await frame();
+    const ctx=c.getContext('2d'),clear=ctx.clearRect;let count=0;
+    ctx.clearRect=function(...args){count++;return clear.apply(this,args);};
+    for(let i=0;i<12;i++)c.dispatchEvent(new WheelEvent('wheel',{deltaX:1,deltaY:1,cancelable:true}));
+    await frame();await frame();ctx.clearRect=clear;return count;
+  });
+  expect(paints).toBe(1);
+  const swatch=page.locator('.swatches button').first();
+  const original=await swatch.elementHandle();await swatch.click();expect(await original.evaluate(b=>b.isConnected)).toBe(true);
+  const library=page.getByRole('button',{name:'图纸库',exact:true});
+  await library.click();const thumb=await page.locator('.index-entry canvas').elementHandle();
+  await page.locator('.card-open').click();await library.click();
+  expect(await thumb.evaluate(c=>c===document.querySelector('.index-entry canvas'))).toBe(true);
+});

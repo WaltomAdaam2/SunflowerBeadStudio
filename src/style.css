@@ -149,8 +149,8 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .workspace .work-grid{position:relative}
 .reopen-palette{display:none}
 .workspace:not(.reading) .palette-hidden{grid-template-columns:minmax(0,1fr)}
-.workspace:not(.reading) .palette-hidden .palette-panel{display:none}
-.workspace:not(.reading) .palette-hidden .reopen-palette{display:block;position:absolute;top:8px;right:8px;min-height:34px;padding:4px 10px;font-size:.85rem}
+.workspace .palette-hidden .palette-panel{display:none}
+.workspace .palette-hidden .reopen-palette{display:block;position:absolute;top:8px;right:8px;min-height:36px;padding:4px 10px;font-size:.85rem}
 .workspace .drawing,.workspace .palette-panel{border:0;border-radius:0}
 .workspace .drawing{background:var(--ground)}.workspace .palette-panel{border-left:1px solid var(--line)}
 .canvas-tools{padding:1px 8px;gap:4px}.canvas-tools output{font-size:.78rem}
@@ -193,10 +193,17 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .reading .focus-controls{display:flex;flex:none;align-items:center;gap:2px;padding:3px}
 .focus-controls select,.focus-controls button{width:auto;min-width:0;min-height:30px;padding:2px;font-size:.74rem}
 .focus-controls select{flex:1}
+.reading:is([data-dock=left],[data-dock=right]) .focus-controls{flex-wrap:wrap}
+.reading:is([data-dock=left],[data-dock=right]) .focus-controls select{flex-basis:100%}
+.reading:is([data-dock=left],[data-dock=right]) .focus-controls button{flex:1}
+.workspace.reading .work-grid.palette-hidden{grid-template:"board" minmax(0,1fr) / minmax(0,1fr)}
+.reading:is([data-dock=left],[data-dock=top]) .reopen-palette{right:auto;left:8px}
+.reading[data-dock=bottom] .reopen-palette{top:auto;bottom:8px}
 .reading .palette-content{display:flex;min-height:0;min-width:0;padding:2px;overflow:hidden;flex:1}
 .reading .swatches{display:flex;flex:1 1 auto;flex-direction:column;gap:1px;max-height:none;min-height:0;overflow:auto}
 .reading .swatches button{flex:none;min-height:27px;padding:2px}.reading .swatch-row{gap:3px;font-size:.78rem}.reading .swatch-row span{font-size:.68rem}
 .reading .swatch-row i{height:12px;width:12px}
+.chosen .swatch-row b::before{content:'✓ ';font-size:.8em}
 .reading:is([data-dock=top],[data-dock=bottom]) .palette-panel,.reading:is([data-dock=top],[data-dock=bottom]) .swatches{flex-direction:row}
 .reading:is([data-dock=top],[data-dock=bottom]) .swatches button{padding:2px 6px;border:0;border-right:1px solid var(--line)}
 @media(pointer:coarse){.reading .swatches button,.focus-controls button,.focus-controls select{min-height:36px}}

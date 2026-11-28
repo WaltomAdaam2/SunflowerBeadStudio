@@ -6,7 +6,7 @@ import {patternCanvas} from './canvas.js';
 import {el,button,t,settings,notice,message,persistSettings,prefsFailed,saveFile,field,select,sortOptions} from './ui.js';
 
 let docs=[],lastId=null,route='library',active=null,converter,dispose=()=>{},routeVersion=0;
-const views=new Map(), summaries=new WeakMap();
+const views=new Map(), summaries=new WeakMap(), thumbnails=new WeakMap();
 const app=document.querySelector('#app');
 const top=el('header'),main=el('main',{id:'main',tabindex:'-1'}),alerts=el('div',{id:'notice',role:'status'});
 app.append(top,alerts,main);
@@ -18,9 +18,10 @@ function getView(d){
 }
 function remember(d){attempt(db.rememberView(d.id,{...getView(d)}));}
 function thumbnail(doc){
+  if(thumbnails.has(doc))return thumbnails.get(doc);
   const c=el('canvas',{width:144,height:104,'aria-hidden':'true'}),ctx=c.getContext('2d'),s=Math.min(138/doc.cols,98/doc.rows);
   doc.cells.forEach((v,i)=>{if(v){ctx.fillStyle=v.color;ctx.fillRect((144-s*doc.cols)/2+i%doc.cols*s,(104-s*doc.rows)/2+Math.floor(i/doc.cols)*s,s+.1,s+.1);}});
-  return c;
+  thumbnails.set(doc,c);return c;
 }
 function meta(d){const items=summary(d);return d.cols+' × '+d.rows+' · '+items.length+t(' 色',' colors')+' · '+items.reduce((n,v)=>n+v.count,0)+t(' 颗',' beads');}
 function fresh(){
@@ -110,37 +111,47 @@ function viewer(){
   const flush=()=>{if(timer){clearTimeout(timer);remember(d);timer=null;}};
   window.addEventListener('pagehide',flush);
   dispose=()=>{flush();window.removeEventListener('pagehide',flush);board.destroy();};
-  const badge=el('span'),panel=el('aside',{class:'palette-panel'});
-  const clearSelection=button(t('显示全部','Show all'),()=>{v.selected=null;swatches();board.refresh();remember(d);});
+  const badge=el('span'),panel=el('aside',{class:'palette-panel',id:'reader-palette'});
+  const clearSelection=button(t('显示全部','Show all'),()=>choose(null));
   clearSelection.title=t('清除选色并显示全部颜色','Clear selection and show all colors');
-  function swatches(){
-    const focused=list.contains(document.activeElement)?document.activeElement.dataset.code:null;
+  function showHighlight(){
     highlightTools.hidden=!v.selected;
     badge.textContent=v.selected?v.selected+' · '+(items.find(x=>x.code===v.selected)?.count||0)+t(' 颗',' beads'):t('色表','Palette')+' · '+items.length;
+  }
+  function choose(code){
+    const previous=list.querySelector('.chosen');
+    if(previous){previous.classList.remove('chosen');previous.setAttribute('aria-pressed','false');}
+    v.selected=v.selected===code?null:code;
+    if(v.selected){const next=list.querySelector('[data-code="'+v.selected+'"]');next.classList.add('chosen');next.setAttribute('aria-pressed','true');}
+    showHighlight();board.refresh();remember(d);
+  }
+  function swatches(){
+    showHighlight();
     list.replaceChildren(...ordered(items,v.sort).map(item=>{
       const chosen=v.selected===item.code;
-      const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads')),chosen?'✓':''),()=>{v.selected=chosen?null:item.code;swatches();board.refresh();remember(d);},chosen?'chosen':'');
+      const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads'))),()=>choose(item.code),chosen?'chosen':'');
       b.dataset.code=item.code;b.setAttribute('aria-pressed',String(chosen));return b;}));
-    if(focused)[...list.children].find(b=>b.dataset.code===focused)?.focus({preventScroll:true});
   }
   const visible=el('output',{},v.visibility+'%'),range=el('input',{type:'range','aria-label':t('其他颜色可见度','Other colors'),min:0,max:100,value:v.visibility,oninput:()=>{v.visibility=Number(range.value);visible.textContent=v.visibility+'%';board.refresh();saveSoon();}});
   const toggle=button(t('收起','Hide'),()=>{
     grid.classList.add('palette-hidden');reopen.focus({preventScroll:true});
   },'quiet');
   toggle.setAttribute('aria-expanded','true');
+  toggle.setAttribute('aria-controls',panel.id);
   const reopen=button(t('展开色表','Show palette'),()=>{
     grid.classList.remove('palette-hidden');toggle.focus({preventScroll:true});
   },'reopen-palette');
   reopen.setAttribute('aria-expanded','false');
+  reopen.setAttribute('aria-controls',panel.id);
   const sorter=select(sortOptions(),v.sort,m=>{v.sort=m;swatches();remember(d);});
   sorter.setAttribute('aria-label',t('排序','Sort'));
   const highlightTools=el('div',{class:'highlight-tools'},
     el('label',{class:'slider'},el('span',{},t('其他颜色可见度','Other colors'),visible),range),clearSelection);
-  panel.append(el('div',{class:'palette-top'},badge,sorter,toggle),
-    el('div',{class:'palette-content'},list,highlightTools));
+  const paletteTop=el('div',{class:'palette-top'},badge,sorter,toggle);
+  panel.append(paletteTop,el('div',{class:'palette-content'},list,highlightTools));
   const pending=d.cells.some(c=>c?.pending);
   const diff=differences(d);
-  let focused=false,native=false;
+  let focused=false,native=false,normalFolded=false;
   function headerButton(label,symbol,action,cls){
     const control=button([el('span',{class:'button-symbol','aria-hidden':'true'},symbol),el('span',{class:'button-label'},label)],action,cls);
     control.setAttribute('aria-label',label);control.title=label;return control;
@@ -152,8 +163,13 @@ function viewer(){
     settings.dockPosition=v;workspace.dataset.dock=v;persistSettings();
   });
   dock.setAttribute('aria-label',t('色栏位置','Palette position'));
-  panel.prepend(el('div',{class:'focus-controls'},dock,exit));
+  const focusControls=el('div',{class:'focus-controls'},dock,exit);
+  panel.prepend(focusControls);
   function applyFocus(value){
+    if(value===focused)return;
+    if(value)normalFolded=grid.classList.contains('palette-hidden');
+    grid.classList.toggle('palette-hidden',!value&&normalFolded);
+    if(value)focusControls.insertBefore(toggle,exit);else paletteTop.append(toggle);
     focused=value;workspace.classList.toggle('reading',value);workspace.dataset.dock=settings.dockPosition;
     if(value){exit.focus({preventScroll:true});}else full.focus({preventScroll:true});
   }
