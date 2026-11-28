@@ -236,6 +236,18 @@ function exportPanel(root,onSave){
     inputs,info,button(t('保存并打开查看器','Save and open viewer'),()=>output(true),'primary'),button(t('下载 SVG','Download SVG'),()=>output(false)),button(t('返回校对','Back to review'),()=>{stage=2;redraw();}))));
   fields();session.cleanup=()=>previewBoard?.destroy();
 }
+export function mountReview(root,onSave){
+  const local={};session=local;
+  local.draw=()=>{
+    local.cleanup?.();
+    const shell=el('section',{class:'converter'},el('h1',{},doc.name));
+    root.replaceChildren(shell);
+    if(stage===2)review(shell);else exportPanel(shell,onSave);
+  };
+  local.draw();
+  return ()=>{local.cleanup?.();if(session===local)session=null;};
+}
+
 export function mount(root,onSave){
   const local={};session=local;
   local.draw=()=>{

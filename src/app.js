@@ -1,5 +1,5 @@
 import './style.css';
-import { counts,ordered,exportSvg } from './model.js';
+import { counts,ordered,exportSvg,padBoard } from './model.js';
 import { importSvg,differences } from './svg.js';
 import * as db from './storage.js';
 import {patternCanvas} from './canvas.js';
@@ -13,7 +13,7 @@ app.append(top,alerts,main);
 function attempt(p){p.catch(()=>notice(message('storage')));}
 function summary(d){if(!summaries.has(d))summaries.set(d,counts(d));return summaries.get(d);}
 function getView(d){
-  if(!views.has(d.id))views.set(d.id,{selected:null,visibility:50,sort:settings.sort,zoom:1,cx:d.cols/2,cy:d.rows/2,...d.view});
+  if(!views.has(d.id))views.set(d.id,{selected:null,visibility:10,sort:settings.sort,zoom:1,cx:d.cols/2,cy:d.rows/2,...d.view});
   return views.get(d.id);
 }
 function remember(d){attempt(db.rememberView(d.id,{...getView(d)}));}
@@ -29,7 +29,7 @@ function fresh(){
   document.querySelector('meta[name=theme-color]').content=settings.theme==='dark'?'#20241e':'#faf9f3';
   const brand=button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),el('span',{class:'brand-full'},t('向日葵拼豆助手','Sunflower Bead Studio')),el('span',{class:'brand-short'},route==='library'?t('向日葵拼豆助手','Sunflower Studio'):t('返回图纸库','Back to library'))),()=>navigate('library'),'brand-btn');
   top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),brand,
-    el('nav',{'aria-label':t('主导航','Main navigation')},button(t('图纸库','Library'),()=>navigate('library'),route==='library'?'nav active':'nav'),button(t('转换器','Converter'),()=>navigate('convert'),route==='convert'?'nav active':'nav')),
+    el('nav',{'aria-label':t('主导航','Main navigation')},button(t('图纸库','Library'),()=>navigate('library'),route==='library'?'nav active':'nav')),
     el('div',{class:'utilities'},button(settings.lang==='zh'?'English':'中文',()=>{settings.lang=settings.lang==='zh'?'en':'zh';persistSettings();render();}),button(t('设置','Settings'),showSettings)));
 }
 function showSettings(){
@@ -40,7 +40,7 @@ function showSettings(){
     button(t('清除全部本地数据','Clear all local data'),async()=>{
       if(!confirm(t('删除所有本地图纸并重置设置？此操作无法撤销。','Delete all saved patterns and reset settings? This cannot be undone.')))return;
       try{await db.clear();localStorage.removeItem('sunflower-settings');docs=[];views.clear();lastId=null;active=null;
-        Object.assign(settings,{theme:'light',lang:'zh',sort:'many'});dlg.close();navigate('library');}catch{notice(message('storage'));}
+        Object.assign(settings,{theme:'light',lang:'zh',sort:'many',dock:'right'});dlg.close();navigate('library');}catch{notice(message('storage'));}
     },'danger'),close);
   dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
 }
@@ -67,25 +67,32 @@ function navigate(to){route=to;render();}
 function library(){
   const last=docs.find(d=>d.id===lastId);
   const upload=button(t('打开 SVG 图纸','Open SVG patterns'),()=>svgInput.click(),'primary');
-  const actions=el('section',{class:'import-panel',ondragover:e=>{e.preventDefault();e.currentTarget.classList.add('drag');},ondragleave:e=>e.currentTarget.classList.remove('drag'),ondrop:e=>{e.preventDefault();e.currentTarget.classList.remove('drag');imports([...e.dataTransfer.files]);}},
-    el('div',{class:'import-copy'},el('h2',{},t('导入图纸','Import a pattern')),el('p',{},t('打开逐格 SVG，或把带网格的图片转换成图纸。','Open a structured SVG or convert a gridded image into a pattern.')),
-      el('div',{class:'actions'},upload,button(t('图片转图纸','Convert an image'),()=>navigate('convert'))),
-      el('small',{},t('支持拖入多张 SVG · 图片支持 PNG 和 JPEG','Drop multiple SVGs here · PNG and JPEG supported'))),
-    el('div',{class:'motif','aria-hidden':'true'},flowerBoard()));
-  main.append(el('div',{class:'library'},el('h1',{},t('图纸工作台','Pattern workbench')),
-    last?el('section',{class:'resume'},thumbnail(last),el('div',{},el('small',{},t('上次打开','Last opened')),el('h2',{},last.name),el('p',{},meta(last))),button(t('继续上次图纸','Resume pattern'),()=>openDoc(last),'primary')):null,actions,
-    el('section',{class:'collection'},el('h2',{},t('我的图纸','My patterns')),docs.length?el('div',{class:'cards'},docs.map(d=>el('article',{},button(el('span',{class:'cardbody'},thumbnail(d),el('strong',{},d.name),el('small',{},meta(d))),()=>openDoc(d),'card-open'),
-      button(t('删除','Delete'),async()=>{if(!confirm(t('删除图纸「','Delete “')+d.name+t('」？','”?')))return;try{await db.remove(d.id);docs=docs.filter(x=>x!==d);views.delete(d.id);if(lastId===d.id)lastId=null;render();}catch{notice(message('storage'));}},'quiet danger')))):
-      el('div',{class:'empty'},el('strong',{},t('图纸库还是空的','Your library is empty')),el('p',{},t('导入第一张图纸后，就能在这里接着拼。','Import your first pattern to pick up where you left off.'))))));
+  const library=el('section',{class:'library',ondragover:e=>{e.preventDefault();library.classList.add('drag');},ondragleave:()=>library.classList.remove('drag'),ondrop:e=>{e.preventDefault();library.classList.remove('drag');imports([...e.dataTransfer.files]);}});
+  library.append(el('div',{class:'library-heading'},el('h1',{},t('我的图纸','My patterns')),docs.length?upload:null));
+  if(!docs.length){
+    library.append(el('div',{class:'library-empty'},el('div',{class:'empty-sheet','aria-hidden':'true'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:''})),
+      el('h2',{},t('图纸库还是空的','Your library is empty')),
+      el('p',{},t('把 SVG 拖到这里，或从设备中打开。','Drop an SVG here or open one from your device.')),upload));
+  }else{
+    if(last)library.append(el('div',{class:'last-pattern'},el('span',{},t('上次打开','Last opened')),button(last.name,()=>openDoc(last),'quiet')));
+    const list=el('div',{class:'pattern-index'});
+    for(const d of docs){
+      const remove=button(t('删除','Delete'),async()=>{
+        if(!confirm(t('删除图纸「','Delete “')+d.name+t('」？','”?')))return;
+        try{await db.remove(d.id);docs=docs.filter(x=>x!==d);views.delete(d.id);if(lastId===d.id)lastId=null;render();}catch{notice(message('storage'));}
+      },'quiet danger');
+      list.append(el('article',{},button(el('span',{class:'index-entry'},thumbnail(d),el('span',{},el('strong',{},d.name),el('small',{},meta(d)))),()=>openDoc(d),'card-open'),remove));
+    }
+    library.append(list);
+  }
+  main.append(library);
 }
-function flowerBoard(){
-  const c=el('canvas',{width:232,height:168}),ctx=c.getContext('2d');
-  for(let r=0;r<14;r++)for(let col=0;col<19;col++){
-    const x=col-9,y=r-5,dist=Math.hypot(x,y),angle=Math.atan2(y,x);
-    let color=dist<2.45?'#69502c':dist<4.2+1.05*Math.cos(angle*8)?'#e5a71a':(r>=9&&col===9)||(r===10&&(col===7||col===8))||(r===11&&col===8)||(r===11&&col===10)||(r===10&&col===11)?'#69805b':null;
-    ctx.beginPath();ctx.arc(col*12+8,r*12+7,color?5.4:1.25,0,Math.PI*2);ctx.fillStyle=color||'#c9c6ad';ctx.fill();
-    if(color){ctx.beginPath();ctx.arc(col*12+8,r*12+7,1.8,0,Math.PI*2);ctx.fillStyle='#f9f5df';ctx.fill();}
-  }return c;
+function showSheet(d){
+  const url=URL.createObjectURL(new Blob([d.sheet],{type:'image/svg+xml'})),dlg=el('dialog',{class:'print-preview','aria-label':t('整张原图','Original sheet')});
+  const img=el('img',{src:url,alt:d.name});
+  const enlarge=button(t('原始大小','Actual size'),()=>{const full=dlg.classList.toggle('actual');enlarge.textContent=full?t('适应页面','Fit page'):t('原始大小','Actual size');});
+  dlg.append(el('div',{class:'print-bar'},el('strong',{},d.name),enlarge,button(t('关闭','Close'),()=>dlg.close())),el('div',{class:'print-paper'},img));
+  dlg.onclose=()=>{URL.revokeObjectURL(url);dlg.remove();};document.body.append(dlg);dlg.showModal();
 }
 function viewer(){
   const d=active,v=getView(d),items=summary(d),list=el('div',{class:'swatches'}),info=el('output',{},t('轻触格子查看色号','Tap a cell to inspect its code'));
@@ -123,25 +130,56 @@ function viewer(){
     el('div',{class:'palette-content'},list,highlightTools));
   const pending=d.cells.some(c=>c?.pending);
   const diff=differences(d);
-  main.append(el('section',{class:'workspace'},el('div',{class:'work-title'},el('div',{},el('h1',{},d.name),el('small',{},meta(d))),
-    pending?button(t('校对未知格','Review pending cells'),()=>startReview(d),'primary'):button(t('下载 SVG','Download SVG'),()=>saveFile(d.name,exportSvg(d)))),
-    diff.length?el('p',{class:'warning'},t('图例 → 实际用量：','Legend → actual counts: ')+diff.join(', ')):null,
-    el('div',{class:'work-grid'},el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()))),panel)));
+  const workspace=el('section',{class:'workspace'}),grid=el('div',{class:'work-grid'});
+  let focused=false,native=false;
+  const full=button(t('全屏','Full screen'),()=>setFocus(true),'primary');
+  const exit=button(t('退出','Exit'),()=>setFocus(false));
+  exit.setAttribute('aria-label',t('退出全屏','Exit full screen'));
+  const dock=select([['right',t('右侧','Right')],['left',t('左侧','Left')],['top',t('顶部','Top')],['bottom',t('底部','Bottom')]],settings.dock,v=>{
+    settings.dock=v;workspace.dataset.dock=v;persistSettings();
+  });
+  dock.setAttribute('aria-label',t('色栏位置','Palette position'));
+  panel.prepend(el('div',{class:'focus-controls'},dock,exit));
+  function applyFocus(value){
+    focused=value;workspace.classList.toggle('reading',value);workspace.dataset.dock=settings.dock;
+    if(value){exit.focus({preventScroll:true});}else full.focus({preventScroll:true});
+  }
+  async function setFocus(value){
+    applyFocus(value);
+    try{
+      if(value && document.fullscreenEnabled && !document.fullscreenElement)await workspace.requestFullscreen();
+      else if(!value && document.fullscreenElement===workspace)await document.exitFullscreen();
+    }catch{ /* The in-page reading layout also works on iOS and embedded browsers. */ }
+  }
+  function fullscreenChanged(){
+    if(document.fullscreenElement===workspace)native=true;
+    else if(native){native=false;applyFocus(false);}
+  }
+  function escape(e){if(focused && e.key==='Escape'){e.preventDefault();setFocus(false);}}
+  document.addEventListener('fullscreenchange',fullscreenChanged);document.addEventListener('keydown',escape);
+  const previousDispose=dispose;
+  dispose=()=>{document.removeEventListener('fullscreenchange',fullscreenChanged);document.removeEventListener('keydown',escape);previousDispose();};
+  grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()))),panel);
+  workspace.append(el('div',{class:'work-title'},el('div',{class:'pattern-name'},el('h1',{},d.name),el('small',{},meta(d))),
+    el('div',{class:'actions'},d.sheet?button(t('整张原图','Original sheet'),()=>showSheet(d)):null,
+      pending?button(t('校对未知格','Review pending cells'),()=>startReview(d)):button(t('下载 SVG','Download SVG'),()=>saveFile(d.name,exportSvg(d))),full)),
+    ...(diff.length?[el('p',{class:'warning'},t('图例 → 实际用量：','Legend → actual counts: ')+diff.join(', '))]:[]),grid);
+  main.append(workspace);
   swatches();
 }
-async function startReview(d){converter ||= await import('./converter.js');converter.edit(d);navigate('convert');}
+async function startReview(d){converter ||= await import('./converter.js');converter.edit(d);navigate('review');}
 async function render(){
   const version=++routeVersion;dispose();dispose=()=>{};main.replaceChildren();fresh();
   if(route==='library')library();else if(route==='viewer'&&active)viewer();
-  else if(route==='convert'){
+  else if(route==='review'){
     try{converter ||= await import('./converter.js');if(version!==routeVersion)return;
-      dispose=converter.mount(main,async d=>{await add(d);openDoc(d);});
+      dispose=converter.mountReview(main,async d=>{const saved=await add(padBoard(d));openDoc(saved);});
     }catch{notice(message('image'));}
   }
 }
 try{
   const [saved,id,storedViews]=await Promise.all([db.list(),db.last(),db.viewEntries()]);
-  docs=saved;lastId=id;for(const [k,v] of storedViews)views.set(k,v);
+  docs=saved.map(padBoard);lastId=id;for(const [k,v] of storedViews)views.set(k,v);
   active=docs.find(d=>d.id===lastId);if(active)route='viewer';
 }catch{notice(message('storage'));}
 render();if(prefsFailed)notice(message('storage'));

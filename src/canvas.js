@@ -6,7 +6,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
   const canvas=el('canvas',{class:'board',tabindex:'0','aria-label':t('拼板，方向键选格，加减键缩放','Bead board. Arrow keys select a cell. Plus and minus zoom.')});
   const ctx=canvas.getContext('2d');
   let frame=0,layout,selected=-1;
-  const pointers=new Map();
+  const pointers=new Map(),inks=new Map();
   let moved=false,start;
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
   function draw() {
@@ -31,7 +31,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
       ctx.drawImage(source.image,source.x,source.y,source.w,source.h,x,y,doc.cols*size,doc.rows*size);
     } else {
       ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font='600 '+Math.min(18,size*.31)+'px sans-serif';
+      ctx.font='600 '+(size*.38)+'px sans-serif';
       for(let r=r0;r<r1;r++) for(let c=c0;c<c1;c++){
         const cell=doc.cells[r*doc.cols+c],px=x+c*size,py=y+r*size;
         if(!cell) {
@@ -40,7 +40,10 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
         }
         ctx.globalAlpha=opacity(cell.code,view.selected,view.visibility);
         ctx.fillStyle=cell.color;ctx.fillRect(px,py,size+.15,size+.15);
-        if(size>=19){ctx.fillStyle=ink(cell.color);ctx.fillText(cell.pending?'?':cell.code,px+size/2,py+size/2,size*.9);}
+        if(ctx.globalAlpha>0){
+          if(!inks.has(cell.color))inks.set(cell.color,ink(cell.color));
+          ctx.fillStyle=inks.get(cell.color);ctx.fillText(cell.pending?'?':cell.code,px+size/2,py+size/2,size*.94);
+        }
         if(cell.pending&&size>=8){ctx.fillStyle='#96421c';ctx.fillRect(px+1,py+1,Math.min(5,size*.2),Math.min(5,size*.2));}
         ctx.globalAlpha=1;
       }
@@ -56,9 +59,9 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
     if(selected>=0){ctx.strokeStyle='#194dc6';ctx.lineWidth=3;ctx.strokeRect(x+(selected%doc.cols)*size+1,y+Math.floor(selected/doc.cols)*size+1,size-2,size-2);}
     ctx.restore();
     const gutterX=Math.max(0,x-pad),gutterY=Math.max(0,y-pad);
-    ctx.fillStyle=getComputedStyle(canvas).color;ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    for(let c=c0;c<c1;c++) if(size>=15||c===0||(c+1)%5===0)ctx.fillText(String(c+1),x+(c+.5)*size,gutterY+pad/2);
-    for(let r=r0;r<r1;r++) if(size>=13||r===0||(r+1)%5===0)ctx.fillText(String(r+1),gutterX+pad/2,y+(r+.5)*size);
+    ctx.fillStyle=getComputedStyle(canvas).color;ctx.font=Math.min(11,size*.58)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let c=c0;c<c1;c++) ctx.fillText(String(c+1),x+(c+.5)*size,gutterY+pad/2);
+    for(let r=r0;r<r1;r++) ctx.fillText(String(r+1),gutterX+pad/2,y+(r+.5)*size);
   }
   function refresh(){if(!frame) frame=requestAnimationFrame(draw);}
   function fit(){Object.assign(view,{zoom:1,cx:doc.cols/2,cy:doc.rows/2});draw();onMove?.();}

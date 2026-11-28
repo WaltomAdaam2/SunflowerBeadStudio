@@ -38,46 +38,6 @@ test('legacy blank borders, per-pattern restore, sort, visibility and SVG round 
   expect(result).toEqual([['0','0','H02','#ffffff'],['32','25','A2','#ddaa33'],['33','25','A10','#0c202c']]);
   await upload(page,{name:'again.svg',mimeType:'image/svg+xml',buffer:bytes});await expect(page.getByText('70 × 70 · 3 色 · 3 颗')).toBeVisible();
 });
-test('real pixels, worker recognition, explicit blank, correction, mirror and reimport',async({page})=>{
-  const png=await page.evaluate(()=>{
-    const c=document.createElement('canvas');c.width=192;c.height=128;const ctx=c.getContext('2d');
-    const cells=[['H2','#ffffff'],['','#ffffff'],['A2','#ffffd8'],['A1','#faf4c8'],['A1','#faf4c8'],['B12','#67b987']];
-    cells.forEach(([s,bg],i)=>{const x=i%3*64,y=Math.floor(i/3)*64;ctx.fillStyle=bg;ctx.fillRect(x,y,64,64);ctx.font='18px Arial';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(s,x+32,y+32);ctx.strokeStyle='#555';ctx.strokeRect(x+.5,y+.5,63,63);});
-    return c.toDataURL().split(',')[1];
-  });
-  await page.getByRole('button',{name:'图片转图纸'}).click();
-  await page.locator('input[accept*=".png"]').setInputFiles({name:'Garden.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-  await expect(page.getByRole('button',{name:'识别格子'})).toBeEnabled();
-  await page.getByText('精确调整边界',{exact:true}).click();
-  await page.getByLabel('区域宽 px').fill('192');await page.getByLabel('区域高 px').fill('128');
-  await page.getByLabel('左边界 px').fill('0');await page.getByLabel('上边界 px').fill('0');
-  await page.getByLabel('列数').fill('3');await page.getByLabel('行数').fill('2');
-  await page.getByRole('button',{name:'识别格子'}).click();
-  await expect(page.getByRole('heading',{name:'逐格校对'})).toBeVisible();
-  // Font rasterization varies by engine. Read at least two codes automatically.
-  const initial=Number((await page.locator('.edit-panel > strong').innerText()).split(' ').at(-1));
-  expect(initial).toBeGreaterThanOrEqual(1);expect(initial).toBeLessThanOrEqual(4);
-  for(let left=initial;left>1;left--){
-    const position=await page.locator('.inspection strong').innerText();
-    if(position.includes('行 1 · 列 2')){await page.getByRole('button',{name:'下一个',exact:true}).click();}
-    const suggested=await page.getByLabel('MARD 色号').inputValue();
-    expect(['H2','A2','A1','B12']).toContain(suggested);
-    await page.getByRole('button',{name:'应用到此格'}).click();
-  }
-  await expect(page.getByRole('button',{name:'方向与导出'})).toBeDisabled();
-  await page.getByRole('button',{name:'设为空格',exact:true}).click();
-  await page.getByRole('button',{name:'撤销上次修改'}).click();await expect(page.getByText('待确认 1',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'设为空格',exact:true}).click();
-  await page.getByRole('button',{name:'方向与导出'}).click();
-  await page.getByLabel('方向',{exact:true}).selectOption('mirror');
-  const dl=page.waitForEvent('download');await page.getByRole('button',{name:'下载 SVG'}).click();
-  const svg=await readFile(await (await dl).path(),'utf8');
-  expect(svg).toContain('data-row="0" data-col="2" data-mard="H2"');expect(svg).toContain('data-row="0" data-col="0" data-mard="A2"');
-  expect(svg).not.toContain('data-row="0" data-col="1"');expect(svg).toContain('data-mard="B12"');
-  await page.getByRole('button',{name:'保存并打开查看器'}).click();
-  await expect(page.getByText('3 × 2 · 4 色 · 5 颗')).toBeVisible();
-  await upload(page,{name:'again.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});await expect(page.getByText('3 × 2 · 4 色 · 5 颗')).toBeVisible();
-});
 test('invalid imports preserve library and unknown codes require review',async({page})=>{
   await upload(page,fixture());await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();
   for(const [data,msg] of [['<svg','SVG 文件损坏'],['<svg xmlns="http://www.w3.org/2000/svg"><path/></svg>','没有逐格坐标']]){
@@ -102,21 +62,11 @@ test('responsive canvas and controls in both languages',async({page})=>{
 });
 
 
-test('manual dimensions, unusable image and cancellable JPEG recognition', async({page})=>{
+test('manual board dimensions include blank margins', async({page})=>{
   const file=fixture();
   file.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><g data-row="0" data-col="0" data-mard="H2"><rect fill="white"/></g></svg>');
   page.on('dialog',d=>d.accept(d.message().includes('行数')?'50':'70'));
   await upload(page,file);await expect(page.getByText('70 × 50 · 1 色 · 1 颗')).toBeVisible();
-  await page.getByRole('button',{name:'转换器',exact:true}).click();
-  const image=page.locator('input[accept*=".png"]');
-  await image.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('bad')});
-  await expect(page.locator('#notice')).toContainText('无法读取');
-  const jpeg=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=800;c.height=800;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,800,800);return c.toDataURL('image/jpeg').split(',')[1];});
-  await image.setInputFiles({name:'blank.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpeg,'base64')});
-  await expect(page.getByRole('button',{name:'识别格子'})).toBeEnabled();
-  await page.getByLabel('列数').fill('100');await page.getByLabel('行数').fill('100');
-  await page.getByRole('button',{name:'识别格子'}).click();await page.getByRole('button',{name:'取消',exact:true}).click();
-  await expect(page.locator('#notice')).toContainText('操作已取消');
   await page.getByRole('button',{name:'图纸库',exact:true}).click();await expect(page.locator('.card-open')).toHaveCount(1);
 });
 test('board opacity pixels, persistent grid and theme-invariant bead colors',async({page})=>{
@@ -165,4 +115,44 @@ test('phone has a single header row and correcting a cell advances to the next p
   await expect(page.locator('.inspection strong')).toHaveText('行 3 · 列 2');
   await page.getByRole('button',{name:'撤销上次修改'}).click();
   await expect(page.locator('.inspection strong')).toHaveText('行 1 · 列 1');await expect(page.getByText('待确认 2',{exact:true})).toBeVisible();
+});
+test('reader fits legacy paper, pads to five and retains highlighting on all four edges',async({page})=>{
+  await expect(page.getByRole('button',{name:/图片转图纸|转换器/})).toHaveCount(0);
+  await page.evaluate(()=>{
+    window.labels=new Map();
+    const original=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+      if(this.canvas.classList.contains('board'))window.labels.set(text,this.font);
+      return original.call(this,text,...args);
+    };
+  });
+  await page.setViewportSize({width:390,height:820});
+  const data='<svg xmlns="http://www.w3.org/2000/svg" width="600" height="590" viewBox="0 0 600 590"><title>Sampler</title><text>51 × 49 格 / 2 色 / 3 颗</text><rect x="20" y="30" width="510" height="490" fill="url(#blank)"/><g data-row="2" data-col="2" data-mard="H02"><rect x="30" y="40" width="10" height="10" fill="#eeeeee"/><text>H02</text></g><g data-row="25" data-col="25" data-mard="H02"><rect x="260" y="270" width="10" height="10" fill="#eeeeee"/><text>H02</text></g><g data-row="49" data-col="51" data-mard="B1"><rect x="520" y="510" width="10" height="10" fill="#ffffff"/><text>B1</text></g><text>H02</text><text>× 2</text></svg>';
+  await upload(page,{name:'sample.svg',mimeType:'image/svg+xml',buffer:Buffer.from(data)});
+  await expect(page.getByText('55 × 50 · 2 色 · 3 颗')).toBeVisible();
+  await page.setViewportSize({width:390,height:820});
+  await expect.poll(()=>page.evaluate(()=>window.labels.has('H02')&&window.labels.has('B1')&&window.labels.has('1')&&window.labels.has('2')&&window.labels.has('55'))).toBe(true);
+  const fontSize=()=>page.evaluate(()=>parseFloat(window.labels.get('H02').match(/([\d.]+)px/)[1]));
+  const before=await fontSize();await page.getByRole('button',{name:'放大',exact:true}).click();
+  await expect.poll(fontSize).toBeGreaterThan(before);
+  await page.getByRole('button',{name:'全图',exact:true}).click();
+  await page.getByRole('button',{name:'整张原图'}).click();
+  await expect.poll(()=>page.locator('.print-paper img').evaluate(img=>img.naturalHeight)).toBe(590);
+  await page.getByRole('button',{name:'关闭',exact:true}).click();
+  const white=page.locator('.swatches button').filter({hasText:'H02'});
+  await white.click();await expect(page.getByRole('slider')).toHaveValue('10');
+  await page.getByRole('button',{name:'全屏',exact:true}).click();
+  const panel=page.locator('.palette-panel'),canvas=page.locator('.drawing');
+  for(const edge of ['left','top','right','bottom']){
+    await page.getByLabel('色栏位置').selectOption(edge);
+    const p=await panel.boundingBox(),b=await canvas.boundingBox();
+    expect(b.width).toBeGreaterThan(200);expect(b.height).toBeGreaterThan(220);
+    if(edge==='top')expect(p.y+p.height).toBeLessThanOrEqual(b.y+1);
+    if(edge==='bottom')expect(b.y+b.height).toBeLessThanOrEqual(p.y+1);
+    if(edge==='left')expect(p.x+p.width).toBeLessThanOrEqual(b.x+1);
+    if(edge==='right')expect(b.x+b.width).toBeLessThanOrEqual(p.x+1);
+    await expect(white).toHaveAttribute('aria-pressed','true');
+  }
+  await white.click();await expect(white).toHaveAttribute('aria-pressed','false');
+  await page.getByRole('button',{name:'退出全屏'}).click();await expect(page.getByRole('button',{name:'全屏',exact:true})).toBeVisible();
 });

@@ -1,8 +1,8 @@
-export const settings={lang:'zh',theme:'light',sort:'many'};
+export const settings={lang:'zh',theme:'light',sort:'many',dock:'right'};
 export let prefsFailed=false;
 try {
   const s=JSON.parse(localStorage.getItem('sunflower-settings')||'{}');
-  for(const [key,values] of Object.entries({lang:['zh','en'],theme:['light','dark'],sort:['many','few','codeAsc','codeDesc']})) if(values.includes(s[key])) settings[key]=s[key];
+  for(const [key,values] of Object.entries({lang:['zh','en'],theme:['light','dark'],sort:['many','few','codeAsc','codeDesc'],dock:['left','right','top','bottom']})) if(values.includes(s[key])) settings[key]=s[key];
 } catch { prefsFailed=true; }
 export const t=(zh,en)=>settings.lang==='en'?en:zh;
 export function el(tag,attrs={},...children) {
@@ -26,7 +26,7 @@ export function sortOptions(){return [['many',t('用量从多到少','Most beads
 const errors={
   size:['拼板行列须为 1–500 的整数，请核对尺寸和起始编号。','Use 1–500 whole rows and columns. Check the board size and coordinate origin.'],
   invalidSvg:['SVG 文件损坏，请重新选择文件。','Invalid SVG. Choose another file.'],
-  flatSvg:['没有逐格坐标和色号。请将图纸转存为 PNG，再使用「图片转图纸」。','No cell coordinates or codes. Save the artwork as PNG and use Image converter.'],
+  flatSvg:['没有逐格坐标和色号。请打开带格子数据的 SVG 图纸。','No cell coordinates or codes. Open a structured SVG pattern.'],
   positions:['坐标越界或重复。请核对拼板尺寸与坐标起点。','Coordinates overlap or fall outside the board. Check its size and index base.'],
   cancelled:['操作已取消。','Operation cancelled.'],
   image:['无法读取这张图片，请选择有效的 PNG 或 JPEG。','Cannot read this image. Choose a valid PNG or JPEG.'],
