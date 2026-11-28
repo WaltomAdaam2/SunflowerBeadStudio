@@ -30,6 +30,7 @@ small,p{color:var(--muted)}
 small{font-size:.85rem}
 button,img,canvas,input,select,textarea{max-width:100%}
 header{display:flex;align-items:center;gap:32px;min-height:48px;background:var(--paper);border-bottom:1px solid var(--line);padding:2px clamp(12px,2vw,32px)}
+header[hidden]{display:none}
 .brand-btn{padding:2px 0}.brand-short{display:none}.brand{display:flex;align-items:center;gap:10px;font-size:1.15rem;letter-spacing:-.03em;color:var(--text)}
 nav,.utilities,.actions,.canvas-tools,.work-title,.palette-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nav.active{background:var(--raised);color:var(--text)}.nav{color:var(--muted)}
@@ -58,14 +59,12 @@ main{max-width:1580px;margin:auto}
 .board{display:block;width:100%;height:100%;min-height:0;min-width:0;touch-action:none;color:var(--text);cursor:grab}.board:active{cursor:grabbing}
 .drawing .board{flex:1 1 0}.canvas-tools{background:var(--paper);padding:7px;border-top:1px solid var(--line)}
 .canvas-tools output{margin-right:auto;font-size:.87rem;min-width:0}.canvas-tools button{padding-inline:11px;min-width:42px}
-.palette-panel{display:flex;flex-direction:column;width:clamp(156px,15vw,192px)}.palette-panel.folded{width:145px}
+.palette-panel{display:flex;flex-direction:column;width:clamp(156px,15vw,192px)}
 .palette-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .palette-top>span{font-size:1rem;font-weight:670}
 .palette-top select{grid-row:2;grid-column:1/-1;font-size:.88rem}
 .palette-top button{padding:3px 9px;color:var(--muted);font-size:.88rem}
 .palette-content,.edit-panel{padding:16px;display:flex;flex-direction:column;gap:14px;min-height:0}
-.folded .palette-content,.folded .palette-top select{display:none}
-.folded .palette-top{grid-template-columns:1fr}
 .highlight-tools:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:12px}
 .highlight-tools button{font-size:.85rem;padding:5px 9px}.highlight-tools[hidden]{display:none}
 .field,.slider{display:grid;gap:5px;min-width:0;font-size:.92rem;font-weight:600}
@@ -99,8 +98,8 @@ dialog{width:min(400px,calc(100% - 28px));padding:22px;color:var(--text);backgro
   .library,.converter,.workspace{padding:16px 12px}.library>h1{margin:4px 0 14px}.motif{display:none}
   .import-panel{padding:20px}.import-panel p{margin-bottom:16px}.empty{padding:18px 4px}.collection{margin-top:24px}
   .work-grid{display:flex;flex-direction:column;height:calc(100dvh - 182px);gap:6px;min-height:330px}
-  .drawing{flex:1;min-height:165px}.palette-panel,.palette-panel.folded{width:100%;flex:0 1 auto;max-height:42%;min-height:44px}
-  .palette-top,.folded .palette-top{display:flex;justify-content:space-between;flex-wrap:nowrap;gap:6px;padding:4px 9px;min-height:44px;flex-shrink:0}
+  .drawing{flex:1;min-height:165px}.palette-panel{width:100%;flex:0 1 auto;max-height:42%;min-height:44px}
+  .palette-top{display:flex;justify-content:space-between;flex-wrap:nowrap;gap:6px;padding:4px 9px;min-height:44px;flex-shrink:0}
   .palette-top>span{font-size:.9rem;margin-right:auto}
   .palette-top select{width:auto;max-width:47%;min-height:36px;padding:3px 4px;background:var(--paper);font-size:.8rem}
   .palette-top button{min-height:36px;padding:3px 5px}
@@ -116,9 +115,9 @@ dialog{width:min(400px,calc(100% - 28px));padding:22px;color:var(--text);backgro
 }
 @media(max-height:510px) and (orientation:landscape){
  header{min-height:42px;flex-wrap:nowrap}header nav{order:0;width:auto}.brand img{width:25px;height:25px}header button{min-height:32px}
- .workspace{padding:4px 8px}.work-title{margin-bottom:4px}.workspace .work-title small{display:none}
+ .workspace{padding:4px 8px}.work-title{margin-bottom:4px}
  .work-grid{display:grid;grid-template-columns:minmax(0,1fr) 205px;height:calc(100dvh - 98px);min-height:165px}
- .palette-panel,.palette-panel.folded{width:100%;max-height:100%}.palette-content{overflow:auto}.swatches{flex-shrink:0;max-height:140px}
+ .palette-panel{width:100%;max-height:100%}.palette-content{overflow:auto}.swatches{flex-shrink:0;max-height:140px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 
@@ -140,11 +139,18 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 #app:has(.workspace) main{max-width:none}
 .workspace,.workspace .work-grid{gap:0}
 .workspace{padding:0}
-.workspace .work-title{margin:0;padding:5px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
-.pattern-name{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.pattern-name h1{font-size:1.23rem}.pattern-name small{font-size:.78rem}
+.workspace .work-title{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:42px;margin:0;padding:4px 12px}
+.pattern-name{display:flex;align-items:baseline;gap:12px;min-width:0;white-space:nowrap}
+.pattern-name h1{font-size:1.23rem;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis}.pattern-name small{font-size:.78rem;flex:none}
+.work-title .button-symbol{display:none}
+.work-title .back-library{background:transparent;border:0}.back-library .button-symbol{display:inline;margin-right:4px}
 .workspace .work-title button,.canvas-tools button{min-height:32px;padding:4px 9px;font-size:.85rem}
-.workspace .work-title .actions{gap:5px}
+.workspace .work-title .actions{gap:5px;flex-wrap:nowrap}
+.workspace .work-grid{position:relative}
+.reopen-palette{display:none}
+.workspace:not(.reading) .palette-hidden{grid-template-columns:minmax(0,1fr)}
+.workspace:not(.reading) .palette-hidden .palette-panel{display:none}
+.workspace:not(.reading) .palette-hidden .reopen-palette{display:block;position:absolute;top:8px;right:8px;min-height:34px;padding:4px 10px;font-size:.85rem}
 .workspace .drawing,.workspace .palette-panel{border:0;border-radius:0}
 .workspace .drawing{background:var(--ground)}.workspace .palette-panel{border-left:1px solid var(--line)}
 .canvas-tools{padding:1px 8px;gap:4px}.canvas-tools output{font-size:.78rem}
@@ -163,7 +169,11 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 @media(max-width:680px){
   .workspace .work-title{padding:4px 8px;gap:4px}
   .workspace .pattern-name{gap:0 7px}.pattern-name h1{font-size:1rem}
-  .workspace .work-title .actions{margin-left:auto}
+  .workspace .work-title .actions{gap:2px}
+  .work-title .button-label{display:none}
+  .work-title .button-symbol{display:inline;margin:0;font:1.1rem/1 system-ui,sans-serif}
+  .workspace .work-title button{min-width:32px;padding-inline:4px}
+  .pattern-name small{font-size:.7rem}
   .workspace .palette-panel{border-left:0;border-top:1px solid var(--line)}
   .swatches{max-height:82px}.swatches button{min-height:36px}
   .highlight-tools:not([hidden]){grid-template-columns:minmax(0,1fr) auto}
@@ -183,7 +193,7 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .reading .focus-controls{display:flex;flex:none;align-items:center;gap:2px;padding:3px}
 .focus-controls select,.focus-controls button{width:auto;min-width:0;min-height:30px;padding:2px;font-size:.74rem}
 .focus-controls select{flex:1}
-.reading .palette-content,.reading .folded .palette-content{display:flex;min-height:0;min-width:0;padding:2px;overflow:hidden;flex:1}
+.reading .palette-content{display:flex;min-height:0;min-width:0;padding:2px;overflow:hidden;flex:1}
 .reading .swatches{display:flex;flex:1 1 auto;flex-direction:column;gap:1px;max-height:none;min-height:0;overflow:auto}
 .reading .swatches button{flex:none;min-height:27px;padding:2px}.reading .swatch-row{gap:3px;font-size:.78rem}.reading .swatch-row span{font-size:.68rem}
 .reading .swatch-row i{height:12px;width:12px}

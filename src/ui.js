@@ -1,8 +1,9 @@
-export const settings={lang:'zh',theme:'light',sort:'many',dock:'right'};
+export const settings={lang:'zh',theme:'light',sort:'many',dockPosition:'top'};
 export let prefsFailed=false;
 try {
   const s=JSON.parse(localStorage.getItem('sunflower-settings')||'{}');
-  for(const [key,values] of Object.entries({lang:['zh','en'],theme:['light','dark'],sort:['many','few','codeAsc','codeDesc'],dock:['left','right','top','bottom']})) if(values.includes(s[key])) settings[key]=s[key];
+  if(!s.dockPosition&&['left','bottom','top'].includes(s.dock))s.dockPosition=s.dock;
+  for(const [key,values] of Object.entries({lang:['zh','en'],theme:['light','dark'],sort:['many','few','codeAsc','codeDesc'],dockPosition:['left','right','top','bottom']})) if(values.includes(s[key])) settings[key]=s[key];
 } catch { prefsFailed=true; }
 export const t=(zh,en)=>settings.lang==='en'?en:zh;
 export function el(tag,attrs={},...children) {

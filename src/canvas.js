@@ -2,7 +2,7 @@ import { ink,opacity } from './model.js';
 import { el,t } from './ui.js';
 
 // Store the centre in board coordinates so a resize keeps the same work area in view.
-export function patternCanvas(doc,view,onPick,onMove,source=null) {
+export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   const canvas=el('canvas',{class:'board',tabindex:'0','aria-label':t('拼板，方向键选格，加减键缩放','Bead board. Arrow keys select a cell. Plus and minus zoom.')});
   const ctx=canvas.getContext('2d');
   let frame=0,layout,selected=-1;
@@ -19,8 +19,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
     ctx.clearRect(0,0,W,H);
     const pad=25,aw=Math.max(1,W-2*pad),ah=Math.max(1,H-2*pad);
     const size=Math.min(aw/doc.cols,ah/doc.rows)*view.zoom;
-    function center(v,n,available) { const half=Math.min(n/2,available/size/2);return clamp(v??n/2,half,n-half); }
-    view.cx=center(view.cx,doc.cols,aw);view.cy=center(view.cy,doc.rows,ah);
+    view.cx=clamp(view.cx??doc.cols/2,0,doc.cols);view.cy=clamp(view.cy??doc.rows/2,0,doc.rows);
     const x=W/2-view.cx*size,y=H/2-view.cy*size;
     layout={x,y,size,W,H};
     const c0=clamp(Math.floor((pad-x)/size),0,doc.cols),c1=clamp(Math.ceil((W-x)/size),0,doc.cols);
@@ -73,7 +72,17 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
     view.zoom=next;draw();onMove?.();
   }
   const point=e=>{const b=canvas.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};};
-  canvas.addEventListener('wheel',e=>{e.preventDefault();if(layout){const p=point(e);zoom(Math.exp(-clamp(e.deltaY,-150,150)*.006),p.x,p.y);}},{passive:false});
+  canvas.addEventListener('wheel',e=>{
+    if(!layout)return;
+    e.preventDefault();
+    const unit=e.deltaMode===1?16:e.deltaMode===2?layout.H:1;
+    if(e.ctrlKey){const p=point(e);zoom(Math.exp(-clamp(e.deltaY*unit,-150,150)*.006),p.x,p.y);return;}
+    const horizontal=e.shiftKey&&!e.deltaX;
+    view.cx+=(horizontal?e.deltaY:e.deltaX)*unit/layout.size;
+    if(!horizontal)view.cy+=e.deltaY*unit/layout.size;
+    draw();onMove?.();
+  },{passive:false});
+  function clearPick(){if(selected>=0){selected=-1;onClear?.();refresh();}}
   canvas.onpointerdown=e=>{if(!layout)return;canvas.setPointerCapture(e.pointerId);const p=point(e);if(!pointers.size){start=p;moved=false;}else moved=true;pointers.set(e.pointerId,p);};
   canvas.onpointermove=e=>{
     if(!pointers.has(e.pointerId)||!layout)return;
@@ -93,7 +102,11 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
     if(!pointers.has(e.pointerId))return;
     pointers.delete(e.pointerId);
     if(!moved&&layout){const p=point(e), col=Math.floor((p.x-layout.x)/layout.size),row=Math.floor((p.y-layout.y)/layout.size);
-      if(col>=0&&row>=0&&col<doc.cols&&row<doc.rows&&p.x>=25&&p.y>=25){selected=row*doc.cols+col;onPick?.(selected);refresh();}}
+      if(col>=0&&row>=0&&col<doc.cols&&row<doc.rows&&p.x>=25&&p.y>=25&&p.x<layout.W&&p.y<layout.H){
+        const i=row*doc.cols+col;
+        if(onClear&&selected===i)clearPick();
+        else{selected=i;onPick?.(i);refresh();}
+      }else if(onClear)clearPick();}
   };
   canvas.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true;};
   canvas.onkeydown=e=>{
@@ -105,5 +118,5 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
   function focus(i){selected=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;refresh();}
   const ro=new ResizeObserver(refresh);
   ro.observe(canvas);
-  return {canvas,refresh,fit,zoom,focus,mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
+  return {canvas,refresh,fit,zoom,focus,clearPick,mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
 }

@@ -9,8 +9,8 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 1. Open one or more SVGs or drag them into the library. Choose a saved pattern to resume it.
 2. Row and column labels start at 1. Each dimension rounds up to a multiple of five. A 51-column pattern has 55 columns, with extra empty cells at the right or bottom. Every bead code scales with its cell at every zoom level.
 3. Choose a code to highlight it. Other colors and labels default to **10%** visibility on new patterns. Adjust the slider from 0% to 100%, or tap the code again to clear the selection.
-4. Drag to pan and use the wheel, pinch or zoom buttons to resize the board. Fit shows the whole board. With the canvas focused, use arrows to inspect cells, plus/minus to zoom or Home to fit.
-5. Full screen shows the board and a compact palette at the left, right, top or bottom. Highlighting, pan and pinch still work. Exit or press Escape to return. An in-page layout is available on devices without native fullscreen support.
+4. Click a cell to inspect its row, column and code. Click it again or click a blank area outside the board to clear it. Drag or scroll with two fingers to pan in any direction. Pinch, use Ctrl+wheel or use the zoom buttons to zoom. Fit shows the whole board. With the canvas focused, use arrows to inspect cells, plus/minus to zoom or Home to fit.
+5. Hide the palette to expand the canvas. Full screen shows the board with a compact palette at the top. You can move it to any edge, and the browser remembers your choice. Select Exit or press Escape to return.
 6. Original sheet shows the imported page with its title, margins, coordinates, credits and legend. Switch between fitting the page and actual size. Previously saved patterns remain readable; re-import an older file to add its original sheet preview.
 
 ## Local storage

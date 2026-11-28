@@ -51,11 +51,17 @@ test('invalid imports preserve library and unknown codes require review',async({
 test('responsive canvas and controls in both languages',async({page})=>{
   await upload(page,fixture());
   for(const lang of ['zh','en']){
-    if(lang==='en')await page.getByRole('button',{name:'English'}).click();
+    if(lang==='en'){
+      await page.getByRole('button',{name:'图纸库',exact:true}).click();
+      await page.getByRole('button',{name:'English'}).click();await page.locator('.card-open').click();
+    }
     for(const [w,h] of [[360,780],[390,844],[768,1024],[1024,768],[1440,900],[667,375]]){
       await page.setViewportSize({width:w,height:h});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
       const b=await page.locator('.board').boundingBox();expect(b.height).toBeGreaterThan(90);
+      await expect(page.locator('header:visible')).toHaveCount(1);
+      expect((await page.locator('.work-title').boundingBox()).height).toBeLessThan(50);
+      await expect(page.getByRole('button',{name:/^(English|中文|设置|Settings)$/})).toHaveCount(0);
       await expect(page.locator('.palette-top button')).toBeVisible();
     }
   }
@@ -83,8 +89,10 @@ test('board opacity pixels, persistent grid and theme-invariant bead colors',asy
   expect(full[0]).toEqual([255,255,255,255]);expect(full[1]).toEqual([0,0,0,255]);
   expect(half[1][0]).toBeGreaterThan(100);expect(half[1][0]).toBeLessThan(135);expect(zero[1]).toEqual(zero[3]);
   expect(zero[2]).toEqual(full[2]);expect(zero[2]).not.toEqual(zero[3]);
+  await page.getByRole('button',{name:'图纸库',exact:true}).click();
   await page.getByRole('button',{name:'设置',exact:true}).click();await page.getByLabel('外观').selectOption('dark');
-  await page.getByRole('button',{name:'完成'}).click();await page.locator('input[type=range]').fill('100');expect(await samples()).toEqual(full);
+  await page.getByRole('button',{name:'完成'}).click();await page.locator('.card-open').click();
+  await page.locator('input[type=range]').fill('100');expect(await samples()).toEqual(full);
 });
 test('capture home and populated workbench at real layout sizes', async({page},info)=>{
   await expect(page.getByText('图纸库还是空的')).toBeVisible();
@@ -105,7 +113,7 @@ test('phone has a single header row and correcting a cell advances to the next p
   const f=fixture('Review');
   f.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="3" data-cols="3" data-base="0"><g data-row="0" data-col="0" data-mard="P1"><rect fill="red"/></g><g data-row="2" data-col="1" data-mard="Z9"><rect fill="blue"/></g><g data-row="1" data-col="1" data-mard="H2"><rect fill="white"/></g></svg>');
   await upload(page,f);await expect(page.getByRole('heading',{name:'Review'})).toBeVisible();
-  expect((await page.locator('header').boundingBox()).height).toBeLessThan(65);
+  expect((await page.locator('header:visible').boundingBox()).height).toBeLessThan(50);
   expect((await page.locator('.drawing .board').boundingBox()).height).toBeGreaterThan(390);
   await expect(page.getByRole('slider')).toBeHidden();await page.locator('.swatches button').first().click();
   await expect(page.getByRole('slider')).toBeVisible();await page.getByRole('button',{name:'显示全部'}).click();
@@ -144,6 +152,7 @@ test('reader fits legacy paper, pads to five and retains highlighting on all fou
   const white=page.locator('.swatches button').filter({hasText:'H02'});
   await white.click();await expect(page.getByRole('slider')).toHaveValue('10');
   await page.getByRole('button',{name:'全屏',exact:true}).click();
+  await expect(page.getByLabel('色栏位置')).toHaveValue('top');
   const panel=page.locator('.palette-panel'),canvas=page.locator('.drawing');
   for(const edge of ['left','top','right','bottom']){
     await page.getByLabel('色栏位置').selectOption(edge);
@@ -174,4 +183,45 @@ test('all codes can be reached in a long fullscreen key',async({page})=>{
     await list.getByRole('button').last().click();
     await expect(list.getByRole('button').last()).toHaveAttribute('aria-pressed',edge==='right'?'true':'false');
   }
+});
+
+test('inspected cell toggles independently of a highlighted color',async({page})=>{
+  await upload(page,fixture());const canvas=page.locator('.board'),info=page.locator('.canvas-tools output');
+  const swatch=page.locator('.swatches button').first();await swatch.click();
+  const {width,height}=await canvas.boundingBox(),size=Math.min(width-50,height-50)/70;
+  const position={x:width/2+size/2,y:height/2+size/2},cell='行 36 · 列 36 · 空格',hint='轻触格子查看色号';
+  await canvas.click({position});await expect(info).toHaveText(cell);
+  await canvas.click({position});await expect(info).toHaveText(hint);
+  await canvas.click({position});await canvas.click({position:{x:3,y:3}});await expect(info).toHaveText(hint);
+  await canvas.click({position});const panel=page.locator('.palette-panel');
+  await panel.click({position:{x:8,y:(await panel.boundingBox()).height-5}});await expect(info).toHaveText(hint);
+  await expect(swatch).toHaveAttribute('aria-pressed','true');
+});
+test('folded palette returns its space and remembers the chosen fullscreen edge',async({page})=>{
+  await page.evaluate(()=>localStorage.setItem('sunflower-settings',JSON.stringify({dock:'right'})));await page.reload();
+  await upload(page,fixture());const board=page.locator('.drawing');
+  for(const width of [1024,390]){
+    await page.setViewportSize({width,height:760});
+    const before=await board.boundingBox();await page.getByRole('button',{name:'收起'}).click();
+    await expect(page.locator('.palette-panel')).toBeHidden();
+    const after=await board.boundingBox();expect(width===390?after.height-before.height:after.width-before.width).toBeGreaterThan(80);
+    await page.getByRole('button',{name:'全屏',exact:true}).click();
+    await expect(page.locator('.reopen-palette')).toBeHidden();await expect(page.getByLabel('色栏位置')).toHaveValue(width===390?'right':'top');
+    await page.getByLabel('色栏位置').selectOption('right');await page.getByRole('button',{name:'退出全屏'}).click();
+    await page.getByRole('button',{name:'展开色表'}).click();await expect(page.getByRole('button',{name:'收起'})).toBeFocused();
+    await page.reload();await expect(board).toBeVisible();
+  }
+});
+test('wheel pans along both axes at fit and Ctrl-wheel zooms around its pointer',async({page})=>{
+  await upload(page,fixture());const board=page.locator('.board'),info=page.locator('.canvas-tools output');
+  const b=await board.boundingBox(),size=Math.min(b.width-50,b.height-50)/70;
+  const position={x:b.width/2+size/2,y:b.height/2+size/2};
+  await board.click({position});await expect(info).toContainText('行 36 · 列 36');
+  for(const [dx,dy,row,col] of [[4,0,36,40],[0,-3,33,40],[-2,5,38,38]]){
+    await page.mouse.wheel(dx*size,dy*size);
+    await expect.poll(async()=>{await board.click({position});return info.textContent();}).toContain('行 '+row+' · 列 '+col);
+  }
+  await board.dispatchEvent('wheel',{clientX:b.x+position.x,clientY:b.y+position.y,deltaY:-120,ctrlKey:true});
+  await board.click({position});await expect(info).toHaveText('轻触格子查看色号');
+  await board.click({position:{x:position.x+size*4,y:position.y}});await expect(info).toContainText('行 38 · 列 40');
 });

@@ -27,6 +27,8 @@ function fresh(){
   document.documentElement.lang=settings.lang==='en'?'en':'zh-CN';document.documentElement.dataset.theme=settings.theme;
   document.title=t('向日葵拼豆助手','Sunflower Bead Studio');
   document.querySelector('meta[name=theme-color]').content=settings.theme==='dark'?'#20241e':'#faf9f3';
+  top.hidden=route==='viewer';
+  if(top.hidden){top.replaceChildren();return;}
   const brand=button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),el('span',{class:'brand-full'},t('向日葵拼豆助手','Sunflower Bead Studio')),el('span',{class:'brand-short'},route==='library'?t('向日葵拼豆助手','Sunflower Studio'):t('返回图纸库','Back to library'))),()=>navigate('library'),'brand-btn');
   top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),brand,
     el('nav',{'aria-label':t('主导航','Main navigation')},button(t('图纸库','Library'),()=>navigate('library'),route==='library'?'nav active':'nav')),
@@ -40,7 +42,7 @@ function showSettings(){
     button(t('清除全部本地数据','Clear all local data'),async()=>{
       if(!confirm(t('删除所有本地图纸并重置设置？此操作无法撤销。','Delete all saved patterns and reset settings? This cannot be undone.')))return;
       try{await db.clear();localStorage.removeItem('sunflower-settings');docs=[];views.clear();lastId=null;active=null;
-        Object.assign(settings,{theme:'light',lang:'zh',sort:'many',dock:'right'});dlg.close();navigate('library');}catch{notice(message('storage'));}
+        Object.assign(settings,{theme:'light',lang:'zh',sort:'many',dockPosition:'top'});dlg.close();navigate('library');}catch{notice(message('storage'));}
     },'danger'),close);
   dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
 }
@@ -95,9 +97,15 @@ function showSheet(d){
   dlg.onclose=()=>{URL.revokeObjectURL(url);dlg.remove();};document.body.append(dlg);dlg.showModal();
 }
 function viewer(){
-  const d=active,v=getView(d),items=summary(d),list=el('div',{class:'swatches'}),info=el('output',{},t('轻触格子查看色号','Tap a cell to inspect its code'));
-  const board=patternCanvas(d,v,i=>{const cell=d.cells[i];info.textContent=t('行 ','Row ')+(1+Math.floor(i/d.cols))+t(' · 列 ',' · Col ')+(1+i%d.cols)+' · '+(cell?.code|| (cell?t('待确认','Pending'):t('空格','Empty')));},()=>saveSoon());
-  let timer,collapsed=false;
+  const hint=t('轻触格子查看色号','Tap a cell to inspect its code');
+  const d=active,v=getView(d),items=summary(d),list=el('div',{class:'swatches'}),info=el('output',{},hint);
+  const board=patternCanvas(d,v,i=>{const cell=d.cells[i];info.textContent=t('行 ','Row ')+(1+Math.floor(i/d.cols))+t(' · 列 ',' · Col ')+(1+i%d.cols)+' · '+(cell?.code|| (cell?t('待确认','Pending'):t('空格','Empty')));},saveSoon,null,()=>{info.textContent=hint;});
+  board.canvas.id='pattern-board';
+  const workspace=el('section',{class:'workspace'}),grid=el('div',{class:'work-grid'});
+  workspace.addEventListener('click',e=>{
+    if(!e.target.closest('canvas,button,a,input,label,select'))board.clearPick();
+  });
+  let timer;
   function saveSoon(){clearTimeout(timer);timer=setTimeout(()=>remember(d),180);}
   const flush=()=>{if(timer){clearTimeout(timer);remember(d);timer=null;}};
   window.addEventListener('pagehide',flush);
@@ -117,11 +125,13 @@ function viewer(){
   }
   const visible=el('output',{},v.visibility+'%'),range=el('input',{type:'range','aria-label':t('其他颜色可见度','Other colors'),min:0,max:100,value:v.visibility,oninput:()=>{v.visibility=Number(range.value);visible.textContent=v.visibility+'%';board.refresh();saveSoon();}});
   const toggle=button(t('收起','Hide'),()=>{
-    collapsed=!collapsed;panel.classList.toggle('folded',collapsed);
-    toggle.textContent=collapsed?t('展开色表','Show palette'):t('收起','Hide');
-    toggle.setAttribute('aria-expanded',String(!collapsed));
+    grid.classList.add('palette-hidden');reopen.focus({preventScroll:true});
   },'quiet');
   toggle.setAttribute('aria-expanded','true');
+  const reopen=button(t('展开色表','Show palette'),()=>{
+    grid.classList.remove('palette-hidden');toggle.focus({preventScroll:true});
+  },'reopen-palette');
+  reopen.setAttribute('aria-expanded','false');
   const sorter=select(sortOptions(),v.sort,m=>{v.sort=m;swatches();remember(d);});
   sorter.setAttribute('aria-label',t('排序','Sort'));
   const highlightTools=el('div',{class:'highlight-tools'},
@@ -130,18 +140,21 @@ function viewer(){
     el('div',{class:'palette-content'},list,highlightTools));
   const pending=d.cells.some(c=>c?.pending);
   const diff=differences(d);
-  const workspace=el('section',{class:'workspace'}),grid=el('div',{class:'work-grid'});
   let focused=false,native=false;
-  const full=button(t('全屏','Full screen'),()=>setFocus(true),'primary');
+  function headerButton(label,symbol,action,cls){
+    const control=button([el('span',{class:'button-symbol','aria-hidden':'true'},symbol),el('span',{class:'button-label'},label)],action,cls);
+    control.setAttribute('aria-label',label);control.title=label;return control;
+  }
+  const full=headerButton(t('全屏','Full screen'),'⛶',()=>setFocus(true),'primary');
   const exit=button(t('退出','Exit'),()=>setFocus(false));
   exit.setAttribute('aria-label',t('退出全屏','Exit full screen'));
-  const dock=select([['right',t('右侧','Right')],['left',t('左侧','Left')],['top',t('顶部','Top')],['bottom',t('底部','Bottom')]],settings.dock,v=>{
-    settings.dock=v;workspace.dataset.dock=v;persistSettings();
+  const dock=select([['top',t('顶部','Top')],['right',t('右侧','Right')],['bottom',t('底部','Bottom')],['left',t('左侧','Left')]],settings.dockPosition,v=>{
+    settings.dockPosition=v;workspace.dataset.dock=v;persistSettings();
   });
   dock.setAttribute('aria-label',t('色栏位置','Palette position'));
   panel.prepend(el('div',{class:'focus-controls'},dock,exit));
   function applyFocus(value){
-    focused=value;workspace.classList.toggle('reading',value);workspace.dataset.dock=settings.dock;
+    focused=value;workspace.classList.toggle('reading',value);workspace.dataset.dock=settings.dockPosition;
     if(value){exit.focus({preventScroll:true});}else full.focus({preventScroll:true});
   }
   async function setFocus(value){
@@ -159,10 +172,12 @@ function viewer(){
   document.addEventListener('fullscreenchange',fullscreenChanged);document.addEventListener('keydown',escape);
   const previousDispose=dispose;
   dispose=()=>{document.removeEventListener('fullscreenchange',fullscreenChanged);document.removeEventListener('keydown',escape);previousDispose();};
-  grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()))),panel);
-  workspace.append(el('div',{class:'work-title'},el('div',{class:'pattern-name'},el('h1',{},d.name),el('small',{},meta(d))),
-    el('div',{class:'actions'},d.sheet?button(t('整张原图','Original sheet'),()=>showSheet(d)):null,
-      pending?button(t('校对未知格','Review pending cells'),()=>startReview(d)):button(t('下载 SVG','Download SVG'),()=>saveFile(d.name,exportSvg(d))),full)),
+  grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()))),panel,reopen);
+  workspace.append(el('header',{class:'work-title'},el('a',{class:'skip',href:'#pattern-board'},t('跳至拼板','Skip to board')),
+    headerButton(t('图纸库','Library'),'←',()=>navigate('library'),'back-library'),
+    el('div',{class:'pattern-name'},el('h1',{title:d.name},d.name),el('small',{},meta(d))),
+    el('div',{class:'actions'},d.sheet?headerButton(t('整张原图','Original sheet'),'▧',()=>showSheet(d)):null,
+      pending?headerButton(t('校对未知格','Review pending cells'),'✎',()=>startReview(d)):headerButton(t('下载 SVG','Download SVG'),'↓',()=>saveFile(d.name,exportSvg(d))),full)),
     ...(diff.length?[el('p',{class:'warning'},t('图例 → 实际用量：','Legend → actual counts: ')+diff.join(', '))]:[]),grid);
   main.append(workspace);
   swatches();
