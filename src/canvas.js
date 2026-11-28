@@ -67,7 +67,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null) {
   function fit(){Object.assign(view,{zoom:1,cx:doc.cols/2,cy:doc.rows/2});draw();onMove?.();}
   function zoom(factor,px=layout.W/2,py=layout.H/2){
     const {x,y,size,W,H}=layout;
-    const next=clamp(view.zoom*factor,1,Math.max(32,120*view.zoom/size));
+    const next=clamp(view.zoom*factor,.25,Math.max(32,120*view.zoom/size));
     const scale=size*next/view.zoom;
     view.cx=(px-x)/size-(px-W/2)/scale;view.cy=(py-y)/size-(py-H/2)/scale;
     view.zoom=next;draw();onMove?.();

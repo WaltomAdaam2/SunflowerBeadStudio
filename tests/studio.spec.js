@@ -135,6 +135,8 @@ test('reader fits legacy paper, pads to five and retains highlighting on all fou
   const fontSize=()=>page.evaluate(()=>parseFloat(window.labels.get('H02').match(/([\d.]+)px/)[1]));
   const before=await fontSize();await page.getByRole('button',{name:'放大',exact:true}).click();
   await expect.poll(fontSize).toBeGreaterThan(before);
+  await page.getByRole('button',{name:'全图',exact:true}).click();await page.getByRole('button',{name:'缩小',exact:true}).click();
+  await expect.poll(fontSize).toBeLessThan(before);
   await page.getByRole('button',{name:'全图',exact:true}).click();
   await page.getByRole('button',{name:'整张原图'}).click();
   await expect.poll(()=>page.locator('.print-paper img').evaluate(img=>img.naturalHeight)).toBe(590);
@@ -155,4 +157,21 @@ test('reader fits legacy paper, pads to five and retains highlighting on all fou
   }
   await white.click();await expect(white).toHaveAttribute('aria-pressed','false');
   await page.getByRole('button',{name:'退出全屏'}).click();await expect(page.getByRole('button',{name:'全屏',exact:true})).toBeVisible();
+});
+test('all codes can be reached in a long fullscreen key',async({page})=>{
+  await page.setViewportSize({width:360,height:550});
+  const palette=JSON.parse(await readFile(new URL('../src/palette.json',import.meta.url),'utf8'));
+  const codes=Object.keys(palette).map((code,i)=>'<g data-row="0" data-col="'+i+'" data-mard="'+code+'"><rect fill="white"/></g>');
+  await upload(page,{name:'Palette.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-base="0" data-rows="5" data-cols="225">'+codes.join('')+'</svg>')});
+  await page.getByRole('button',{name:'全屏',exact:true}).click();
+  const list=page.locator('.swatches');
+  for(const edge of ['right','bottom']){
+    await page.getByLabel('色栏位置').selectOption(edge);
+    await expect.poll(()=>list.evaluate((l,vertical)=>{
+      if(vertical){l.scrollTop=l.scrollHeight;return l.scrollTop>0;}
+      l.scrollLeft=l.scrollWidth;return l.scrollLeft>0;
+    },edge==='right')).toBe(true);
+    await list.getByRole('button').last().click();
+    await expect(list.getByRole('button').last()).toHaveAttribute('aria-pressed',edge==='right'?'true':'false');
+  }
 });
