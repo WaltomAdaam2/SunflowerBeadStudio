@@ -224,11 +224,16 @@ function exportPanel(root,onSave){
   }
   const name=el('input',{value:doc.name,maxlength:240}),author=el('input',{value:doc.author||'',maxlength:240});
   name.oninput=()=>doc.name=name.value;author.oninput=()=>doc.author=author.value;
-  function output(save){
+  async function output(save){
     if(!rendered){notice(message('size'));return;}
     if(rendered.lost&&!confirm(t('继续并裁掉 ','Continue and crop ')+rendered.lost+t(' 颗豆子？',' beads?')))return;
     const d={...rendered.doc,name:doc.name.trim()||t('未命名图纸','Untitled pattern'),author:doc.author};
-    if(save){onSave(d);stage=0;source=null;doc=null;}else saveFile(d.name,exportSvg(d));
+    if(save){
+      root.inert=true;
+      try{await onSave(d);stage=0;source=null;doc=null;}
+      catch(e){notice(message(e.message==='conflict'?e:'editStorage'));}
+      finally{root.inert=false;}
+    }else saveFile(d.name,exportSvg(d));
   }
   root.append(el('div',{class:'conversion-grid'},preview,el('section',{class:'edit-panel'},el('h2',{},t('方向与导出','Layout & export')),field(t('图纸名称','Pattern name'),name),field(t('作者署名','Author credit'),author),
     field(t('方向','Orientation'),select([['keep',t('保持原方向','Keep orientation')],['mirror',t('左右镜像','Mirror horizontally')]],format.mirror?'mirror':'keep',v=>{format.mirror=v==='mirror';update();})),

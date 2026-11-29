@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { board, canonical, counts, exportSvg, ordered, opacity, palette, transform } from '../src/model.js';
+import {editSession,reflected} from '../src/edits.js';
 
 test('only classic members, preserving input spelling on export', () => {
   assert.equal(Object.keys(palette).length,221);
@@ -62,4 +63,31 @@ test('board padding keeps the original row stride and adds empty cells at the en
   assert.equal(padded.cells[50*60+56],null);
   assert.equal(padded.cells[51*60],null);
   assert.deepEqual(counts(padded),counts(source));assert.equal(padBoard(padded),padded);
+});
+test('editing handles aliases, empty cells, swaps and branched undo without changing the original',()=>{
+  const doc=board('Test',5,5);
+  doc.cells[0]={code:'H02',color:'#eeeeee'};doc.cells[1]={code:'H2',color:'#ffffff'};
+  doc.cells[2]={code:'P1',color:'#888888',pending:true};
+  const s=editSession(doc);
+  assert.equal(s.recolor(0,'P1'),false);assert.equal(s.dirty,false);
+  s.recolor(0,'b1',true);assert.deepEqual(s.doc.cells.slice(0,2),Array(2).fill({code:'B1',color:palette.B1}));
+  s.move(0,2);assert.deepEqual(s.doc.cells[0],doc.cells[2]);s.move(2,4);assert.equal(s.doc.cells[2],null);
+  s.recolor(4,null);s.undo();assert.equal(s.doc.cells[4].code,'B1');
+  s.redo();assert.equal(s.doc.cells[4],null);s.undo();s.recolor(4,'H7');assert.equal(s.canRedo,false);
+  assert.equal(doc.cells[0].code,'H02');assert.equal(doc.cells[4],null);
+});
+test('each expansion adds five empty cells on the requested side; movement never discards beads',()=>{
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const doc=board('雪人 · 拼豆图纸 · 正面',5,5);
+    doc.cells[0]={code:'H2',color:'#ffffff'};doc.cells[24]={code:'?',color:'#aaaaaa',pending:true};
+    const s=editSession(doc);
+    assert.throws(()=>s.shift(dx,dy),/moveEdge/);assert.equal(s.dirty,false);
+    s.shift(dx,dy,true);assert.equal(s.doc.cols,5+5*Math.abs(dx));assert.equal(s.doc.rows,5+5*Math.abs(dy));
+    const first=Math.max(0,-dx)*5+Math.max(0,-dy)*5*s.doc.cols;
+    assert.equal(s.doc.cells[first],doc.cells[0]);s.shift(dx,dy);
+    assert.equal(s.doc.cells[first+dx+dy*s.doc.cols],doc.cells[0]);
+    s.undo();s.undo();assert.equal(s.dirty,false);s.redo();assert.equal(s.dirty,true);
+    s.flip();assert.match(s.doc.name,/镜像$/);assert.match(reflected(s.doc).name,/正面$/);
+  }
+  assert.throws(()=>editSession(board('limit',500,500)).shift(0,1,true),/expandLimit/);
 });

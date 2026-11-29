@@ -290,3 +290,75 @@ test('the downloadable AI guide and example import with the documented colors an
   await upload(page,{name:'round-trip.svg',mimeType:'image/svg+xml',buffer:Buffer.from(result)});
   await expect(page.getByText('5 × 5 · 2 色 · 2 颗')).toBeVisible();
 });
+
+test('flip and edit a saved pattern, cancel a change, save a copy and export',async({page})=>{
+  await page.setViewportSize({width:390,height:820});
+  const sample=await readFile(new URL('../public/example-5x5.svg',import.meta.url));
+  await upload(page,{name:'corner.svg',mimeType:'image/svg+xml',buffer:sample});
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  async function pick(row,col,rows=5,cols=5){
+    const board=page.locator('.board'),b=await board.boundingBox();
+    const s=Math.min((b.width-50)/cols,(b.height-50)/rows);
+    await board.click({position:{x:b.width/2+(col+.5-cols/2)*s,y:b.height/2+(row+.5-rows/2)*s}});
+  }
+  await click('左右翻转');await expect(page.getByRole('heading',{name:/镜像$/})).toBeVisible();
+  await page.reload();await pick(0,4);await expect(page.locator('.canvas-tools output')).toContainText('H2');
+  const download=page.waitForEvent('download');await click('下载 SVG');const file=await download;
+  expect(file.suggestedFilename()).toBe('角落校验 · 拼豆图纸 · 镜像.svg');
+  expect(await readFile(await file.path(),'utf8')).toContain('data-row="0" data-col="4" data-mard="H2"');
+  await click('左右翻转');await click('编辑图纸');
+  await pick(0,0);await click('打开 221 色表');await expect(page.locator('.edit-color-grid button')).toHaveCount(221);
+  await page.getByLabel('搜索色号').fill('B1');await click('B1');await click('应用到此格');
+  await click('移动此豆');await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('B1');
+  await click('全图向上移动 1 格');await expect(page.locator('.edit-tools')).toContainText('边缘有豆子');
+  await click('向上加 5 格');await click('全图向上移动 1 格');
+  await click('撤销');await click('重做');await click('保存');
+  await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
+  await page.reload();await pick(8,3,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
+  await click('编辑图纸');await pick(8,3,10);await click('删除此豆');
+  page.once('dialog',d=>d.accept());await click('取消');await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
+  await click('编辑图纸');await pick(8,3,10);await click('删除此豆');
+  page.once('dialog',d=>d.accept(d.defaultValue()));await click('另存副本');
+  await expect(page.getByRole('heading',{name:'角落校验 副本 · 拼豆图纸 · 正面'})).toBeVisible();
+  await expect(page.getByText('5 × 10 · 1 色 · 1 颗')).toBeVisible();await click('图纸库');
+  await expect(page.locator('.card-open')).toHaveCount(2);
+  await expect(page.getByRole('link',{name:'GPL-3.0-only'})).toHaveAttribute('href',/\/LICENSE$/);
+});
+
+test('a newer revision in another tab is preserved and a conflicting edit can be saved as a copy',async({page,context})=>{
+  await upload(page,fixture());await page.getByRole('button',{name:'编辑图纸'}).click();
+  await page.locator('.board').focus();await page.keyboard.press('ArrowRight');
+  await page.getByLabel('目标色号').fill('F1');await page.getByRole('button',{name:'应用到此格'}).click();
+  const other=await context.newPage();await other.goto('./');await other.getByRole('button',{name:'左右翻转'}).click();
+  await expect(other.locator('.flip-board')).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'保存',exact:true}).click();
+  await expect(page.locator('.edit-tools')).toContainText('其他页面已更改');
+  page.once('dialog',d=>d.accept('Fern copy'));await page.getByRole('button',{name:'另存副本'}).click();
+  await expect(page.getByRole('heading',{name:'Fern copy'})).toBeVisible();
+  await expect(page.locator('.swatches')).toContainText('F1');await other.reload();
+  await expect(other.getByRole('heading',{name:'Fern copy'})).toBeVisible();
+  await other.getByRole('button',{name:'图纸库',exact:true}).click();
+  await other.locator('.card-open').filter({has:other.getByText('Fern',{exact:true})}).click();
+  await expect(other.locator('.flip-board')).toHaveAttribute('aria-pressed','true');
+  await expect(other.locator('.swatches')).not.toContainText('F1');
+});
+
+test('invalid colors and failed writes leave the editing session recoverable',async({page})=>{
+  await upload(page,fixture());await page.getByRole('button',{name:'编辑图纸'}).click();
+  const board=page.locator('.board');await board.focus();await page.keyboard.press('ArrowRight');
+  const target=page.getByLabel('目标色号');await target.fill('Z99');await target.press('Enter');
+  await expect(page.locator('.edit-tools')).toContainText('请选择经典 MARD 221 色号');
+  await expect(page.getByRole('button',{name:'保存',exact:true})).toBeDisabled();
+  await target.fill('M15');await target.press('Enter');
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      if(this.name==='patterns'){IDBObjectStore.prototype.put=put;this.transaction.abort();return;}
+      return put.apply(this,args);
+    };
+  });
+  const save=page.getByRole('button',{name:'保存',exact:true});await save.click();
+  await expect(page.locator('.edit-tools')).toContainText('保存失败');
+  await save.click();await expect(page.locator('.swatches')).toContainText('M15');
+  await page.reload();await expect(page.locator('.swatches')).toContainText('M15');
+});

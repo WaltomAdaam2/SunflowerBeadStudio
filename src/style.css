@@ -210,3 +210,35 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .reading:is([data-dock=top],[data-dock=bottom]) .palette-panel,.reading:is([data-dock=top],[data-dock=bottom]) .swatches{flex-direction:row}
 .reading:is([data-dock=top],[data-dock=bottom]) .swatches button{padding:2px 6px;border:0;border-right:1px solid var(--line)}
 @media(pointer:coarse){.reading .swatches button,.focus-controls button,.focus-controls select{min-height:36px}}
+
+main:has(>.pattern-editor){max-width:none}
+.pattern-editor{height:100dvh;display:flex;flex-direction:column;background:var(--ground)}
+.editor-title{flex:none;min-height:44px;gap:10px;padding:4px 12px}
+.editor-title h1{font:600 1.15rem Georgia,"Songti SC",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor-title small{white-space:nowrap}.editor-title>div{display:flex;gap:5px;margin-left:auto}
+.editor-title button,.edit-tools button{min-height:36px;font-size:.86rem;padding:4px 10px;white-space:nowrap}
+.editor-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 238px}
+.editor-body .drawing{border:0;border-radius:0;background:var(--ground);min-height:0}
+.editor-body .canvas-tools{flex-wrap:nowrap}.editor-body .canvas-tools button:nth-child(2){margin-right:auto}
+.edit-tools{min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper);border-left:1px solid var(--line)}
+.edit-tools h2{font-size:1.05rem}.edit-tools label,.edit-tools legend,.edit-tools output{font-size:.85rem}
+.edit-tools output{min-height:1.4em;color:var(--muted);font-variant-numeric:tabular-nums}
+.edit-color{display:flex;align-items:center;gap:5px}.edit-chip,.edit-color-grid i{width:20px;height:20px;border:1px solid var(--line);border-radius:3px;flex:none}
+.edit-tools .browse-colors{display:flex;align-items:center;gap:3px;padding:4px}
+.edit-colors[open]{width:min(470px,95vw);max-height:80dvh;display:flex;flex-direction:column;overflow:hidden;padding:12px}
+.edit-colors-head,.edit-color-grid button{display:flex;align-items:center;justify-content:space-between}
+.edit-colors-head button{min-height:32px}.edit-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px;overflow-y:auto;min-height:0}
+.edit-color-grid button{min-height:36px;gap:3px;padding:4px;font-size:.8rem;margin:0}.edit-color-grid [aria-pressed=true]{border-color:var(--focus)}
+.edit-color input{min-height:36px;padding:4px 8px}
+.edit-buttons,.edit-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.edit-tools fieldset{border:0;border-top:1px solid var(--line);padding:5px 0 0;margin:0}
+.edit-arrows{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:680px) and (orientation:portrait){
+  .editor-title{padding:3px 6px;gap:5px}.editor-title h1{font-size:.95rem}.editor-title button{padding-inline:6px}
+  .editor-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  .edit-tools{max-height:40dvh;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px 10px;padding:6px 10px}
+  .edit-tools h2{font-size:.9rem}.edit-tools>output:last-child{grid-column:1/-1}.edit-tools>output:empty{display:none}
+  .edit-buttons button{white-space:normal;padding-inline:3px;line-height:1.25}
+  .editor-title small{font-size:.7rem}.editor-body .canvas-tools button{min-width:0;padding-inline:5px}
+}
+@media(max-width:480px){.workspace .pattern-name small{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.workspace .pattern-name h1{min-width:min(4em,55%)}}

@@ -117,7 +117,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
     if(!layout)return;
     if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home')fit();else zoom(e.key==='-'?.8:1.25);return;}
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-doc.cols,ArrowDown:doc.cols}[e.key];
-    if(delta){e.preventDefault();selected=clamp(selected<0?0:selected+delta,0,doc.cells.length-1);focus(selected);onPick?.(selected);}
+    if(delta){e.preventDefault();selected=clamp(selected<0?0:selected+delta,0,doc.cells.length-1);focus(selected);onPick?.(selected,true);}
   };
   function focus(i){selected=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;refresh();}
   const ro=new ResizeObserver(refresh);

@@ -3,6 +3,7 @@ import { counts,ordered,exportSvg,padBoard } from './model.js';
 import { importSvg,differences } from './svg.js';
 import * as db from './storage.js';
 import {patternCanvas} from './canvas.js';
+import {reflected} from './edits.js';
 import {el,button,t,settings,notice,message,persistSettings,prefsFailed,saveFile,field,select,sortOptions} from './ui.js';
 
 let docs=[],lastId=null,route='library',active=null,converter,dispose=()=>{},routeVersion=0;
@@ -28,7 +29,7 @@ function fresh(){
   document.documentElement.lang=settings.lang==='en'?'en':'zh-CN';document.documentElement.dataset.theme=settings.theme;
   document.title=t('向日葵拼豆助手','Sunflower Bead Studio');
   document.querySelector('meta[name=theme-color]').content=settings.theme==='dark'?'#20241e':'#faf9f3';
-  top.hidden=route==='viewer';
+  top.hidden=route==='viewer'||route==='editor';
   if(top.hidden){top.replaceChildren();return;}
   const brand=button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),el('span',{class:'brand-full'},t('向日葵拼豆助手','Sunflower Bead Studio')),el('span',{class:'brand-short'},route==='library'?t('向日葵拼豆助手','Sunflower Studio'):t('返回图纸库','Back to library'))),()=>navigate('library'),'brand-btn');
   top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),brand,
@@ -52,6 +53,12 @@ async function add(doc){
   docs=[doc,...docs.filter(d=>d.id!==doc.id)];return doc;
 }
 function openDoc(d){active=d;lastId=d.id;attempt(db.current(d.id));navigate('viewer');}
+async function saveRevision(previous,doc,copy=false){
+  const saved={...doc,id:copy?crypto.randomUUID():previous.id,revision:crypto.randomUUID()};
+  if(copy)await db.put(saved);else await db.replace(saved,previous);
+  docs=[saved,...docs.filter(d=>d.id!==saved.id)];
+  return saved;
+}
 async function imports(files){
   const results=[],errors=[];
   for(const f of files)try{
@@ -197,12 +204,23 @@ function viewer(){
   document.addEventListener('fullscreenchange',fullscreenChanged);document.addEventListener('keydown',escape);
   const previousDispose=dispose;
   dispose=()=>{document.removeEventListener('fullscreenchange',fullscreenChanged);document.removeEventListener('keydown',escape);previousDispose();};
-  grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()))),panel,reopen);
+  const flip=button(t('左右翻转','Flip horizontally'),async()=>{
+    workspace.inert=true;
+    try{
+      const saved=await saveRevision(d,reflected(d));
+      v.cx=d.cols-(v.cx??d.cols/2);remember(saved);openDoc(saved);
+      main.querySelector('.flip-board')?.focus({preventScroll:true});
+    }catch(e){notice(message(e.message==='conflict'?e:'storage'));}
+    finally{workspace.inert=false;}
+  },'flip-board');
+  flip.setAttribute('aria-pressed',String(!!d.flipped));
+  grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()),flip)),panel,reopen);
   workspace.append(el('header',{class:'work-title'},el('a',{class:'skip',href:'#pattern-board'},t('跳至拼板','Skip to board')),
     headerButton(t('图纸库','Library'),'←',()=>navigate('library'),'back-library'),
     el('div',{class:'pattern-name'},el('h1',{title:d.name},d.name),el('small',{},meta(d))),
     el('div',{class:'actions'},d.sheet?headerButton(t('整张原图','Original sheet'),'▧',()=>showSheet(d)):null,
-      pending?headerButton(t('校对未知格','Review pending cells'),'✎',()=>startReview(d)):headerButton(t('下载 SVG','Download SVG'),'↓',()=>saveFile(d.name,exportSvg(d))),full)),
+      pending?headerButton(t('校对未知格','Review pending cells'),'?',()=>startReview(d)):headerButton(t('下载 SVG','Download SVG'),'↓',()=>saveFile(d.name,exportSvg(d))),
+      headerButton(t('编辑图纸','Edit pattern'),'✎',()=>navigate('editor')),full)),
     ...(diff.length?[el('p',{class:'warning'},t('图例 → 实际用量：','Legend → actual counts: ')+diff.join(', '))]:[]),grid);
   main.append(workspace);
   swatches();
@@ -211,9 +229,24 @@ async function startReview(d){converter ||= await import('./converter.js');conve
 async function render(){
   const version=++routeVersion;dispose();dispose=()=>{};main.replaceChildren();fresh();
   if(route==='library')library();else if(route==='viewer'&&active)viewer();
+  else if(route==='editor'&&active){
+    const source=active;
+    try{
+      const {mountEditor}=await import('./editor.js');if(version!==routeVersion)return;
+      dispose=mountEditor(main,source,async(doc,copy)=>{
+        const saved=await saveRevision(source,{...doc,legend:{}},copy);
+        const v=getView(saved);
+        if(saved.cols!==source.cols||saved.rows!==source.rows)Object.assign(v,{cx:saved.cols/2,cy:saved.rows/2,zoom:1});
+        else if(!copy&&!!source.flipped!==!!saved.flipped)v.cx=saved.cols-(v.cx??saved.cols/2);
+        if(v.selected&&!summary(saved).some(item=>item.code===v.selected))v.selected=null;
+        remember(saved);openDoc(saved);
+      },()=>navigate('viewer'));
+    }catch{navigate('viewer');notice(message('editor'));}
+  }
   else if(route==='review'){
     try{converter ||= await import('./converter.js');if(version!==routeVersion)return;
-      dispose=converter.mountReview(main,async d=>{const saved=await add(padBoard(d));openDoc(saved);});
+      const source=active;
+      dispose=converter.mountReview(main,async d=>{const saved=await saveRevision(source,padBoard(d));openDoc(saved);});
     }catch{notice(message('image'));}
   }
 }
