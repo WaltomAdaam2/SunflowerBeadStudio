@@ -279,9 +279,10 @@ test('the downloadable AI guide and example import with the documented colors an
   expect(jsonGuide.example.source).toBe(embedded.replaceAll('\r\n','\n'));
   expect(jsonGuide.palette).toEqual(colors);
   expect(jsonGuide.exporter.source).toContain('ai-pattern-instructions.json');
+  expect(jsonGuide.naming.examples).toEqual(['雪人 · 拼豆图纸 · 镜像','欢乐圣诞纪念票根 · 拼豆图纸 · 正面']);
   expect(colors).toEqual(JSON.parse(await readFile(new URL('../src/palette.json',import.meta.url),'utf8')));
   await upload(page,{name:'example-5x5.svg',mimeType:'image/svg+xml',buffer:Buffer.from(sample)});
-  await expect(page.getByRole('heading',{name:'角落校验'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'角落校验 · 拼豆图纸 · 正面',exact:true})).toBeVisible();
   await expect(page.getByText('5 × 5 · 2 色 · 2 颗')).toBeVisible();
   await expect(page.locator('.warning')).toHaveCount(0);
   const result=await download(page.getByRole('button',{name:'下载 SVG'}));

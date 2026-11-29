@@ -91,7 +91,7 @@ function library(){
   library.append(el('footer',{class:'library-help'},
     el('a',{href:import.meta.env.BASE_URL+'ai-pattern-instructions.md',download:'ai-pattern-instructions.md'},t('下载 AI 制图说明（Markdown）','AI pattern instructions (Chinese Markdown)')),
     el('a',{href:import.meta.env.BASE_URL+'ai-pattern-instructions.json',download:'ai-pattern-instructions.json','aria-label':t('下载 AI 制图说明（JSON）','Download AI pattern instructions (JSON)')},t('JSON 版','JSON version')),
-    el('a',{href:import.meta.env.BASE_URL+'example-5x5.svg',download:'example-5x5.svg'},t('下载示例 SVG','Download sample SVG'))));
+    el('a',{href:import.meta.env.BASE_URL+'example-5x5.svg',download:'角落校验 · 拼豆图纸 · 正面.svg'},t('下载示例 SVG','Download sample SVG'))));
   main.append(library);
 }
 function showSheet(d){

@@ -14,6 +14,13 @@
 
 已有图若能读出方向和尺寸，直接开始。普通图片没有指定行列时，先问「要做成宽多少列、高多少行？」。一张图有原版和镜像版而用户没有指定时，可把两半描述清楚让用户选。只有一条边长时，可给出等比的另一边供确认。
 
+## 成品命名
+
+标题统一为「名字 · 拼豆图纸 · 镜像」或「名字 · 拼豆图纸 · 正面」，间隔为一个空格、一个中点、一个空格。方向取最终交付的格子排列。已是镜像的来源直接还原时仍写镜像；再翻转一次变成正面。普通图片按原方向新配色写正面。来源方向无法确定时先向用户确认。SVG 文件名为完整标题加 .svg，根元素内的 title 和图纸上可见的标题使用同一名称。尺寸、作者和还原方式分别写在其他位置。
+
+- 雪人 · 拼豆图纸 · 镜像
+- 欢乐圣诞纪念票根 · 拼豆图纸 · 正面
+
 ## 一、还原已有拼豆图纸
 
 1. **划定区域。** 分出标题、坐标带、图案网格、用量表与署名。保留整块拼板的四边，尤其是最外一圈空格。读指定的半张；如果右边已印着用户要的镜像版，直接读右半张，本次变换记录为「已是目标方向」。遇到多张截图，先用共同坐标或重叠格对齐，再合并同一位置。
@@ -69,15 +76,15 @@ row,col,state,code,hex,raw,note
 | 图例 | 从最终行列表重算有效色号，每色一个 `data-legend-code="H2" data-count="12"`。可见文字用 `H2 × 12`，键名和逐格色号一致。pending 数另列。装饰、标题和图例都不要带逐格的三个 data 属性 |
 | 原图预览 | 用静态 svg、g、rect、path、line、text 等基本元素及显式 fill/stroke。每 5 格可加粗分区，艺术变换放外层。内嵌位图、外链字体、脚本、CSS 类、use 克隆或一整片路径都不能代替逐格数据。文件不要包含 DOCTYPE 或 ENTITY |
 
-**最小可导入示例。** 将以下代码块内部原样保存为 `example-5x5.svg`。应看到 5 × 5、2 色、2 颗；第 1 行第 1 列为 H2，第 5 行第 4 列为 H7，第 5 行第 5 列为空。这几个位置能区分白豆、空格、转置和误镜像。
+**最小可导入示例。** 将以下代码块内部原样保存为 `角落校验 · 拼豆图纸 · 正面.svg`。应看到 5 × 5、2 色、2 颗；第 1 行第 1 列为 H2，第 5 行第 4 列为 H7，第 5 行第 5 列为空。这几个位置能区分白豆、空格、转置和误镜像。
 
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" width="164" height="188" viewBox="0 0 164 188"
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="188" viewBox="0 0 250 188"
      data-version="1" data-base="0" data-rows="5" data-cols="5">
-  <title>角落校验</title>
-  <rect width="164" height="188" fill="#ffffff"/>
+  <title>角落校验 · 拼豆图纸 · 正面</title>
+  <rect width="250" height="188" fill="#ffffff"/>
   <g font-family="sans-serif" font-size="11" fill="#222222">
-    <text x="8" y="15">角落校验 · 5 × 5</text>
+    <text x="8" y="15">角落校验 · 拼豆图纸 · 正面</text>
     <g transform="translate(24 38)">
       <rect width="120" height="120" fill="#eeeae4"/>
       <g data-row="0" data-col="0" data-mard="H2">
@@ -105,7 +112,7 @@ row,col,state,code,hex,raw,note
 能写文件或运行代码的 AI 请实际生成附件。以下 Python 3 程序只用标准库。把代码保存为 `make_svg.py`，把本说明原样保存在同目录，命名为 `ai-pattern-instructions.md`。输入是已经完成方向和居中处理的完整 CSV。命令依次传入行列表、行数、列数、标题和输出文件名，例如：
 
 ```sh
-python make_svg.py cells.csv 49 51 "冬景" winter.svg
+python make_svg.py cells.csv 49 51 "冬景 · 拼豆图纸 · 正面" "冬景 · 拼豆图纸 · 正面.svg"
 ```
 
 这个例子读 49 行、51 列，输出 50 行、55 列。程序检查每个坐标、状态、白名单和文件大小，然后重新解析实际生成的 XML 并核对逐格字段。未知格在输出里可复核；原始证据仍保存在 CSV 中。
@@ -122,6 +129,8 @@ import xml.etree.ElementTree as ET
 if len(sys.argv) != 6:
     sys.exit("usage: python make_svg.py cells.csv rows cols title output.svg")
 source, rows_arg, cols_arg, title, output = sys.argv[1:]
+if not re.fullmatch(r".+ · 拼豆图纸 · (?:正面|镜像)", title) or Path(output).name != title+".svg":
+    sys.exit("use the final pattern title and the same .svg filename; see 成品命名")
 rows, cols = int(rows_arg), int(cols_arg)
 if not (1 <= rows <= 500 and 1 <= cols <= 500):
     sys.exit("each input dimension must be 1..500")
