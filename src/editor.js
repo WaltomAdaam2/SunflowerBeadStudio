@@ -12,6 +12,10 @@ export function mountEditor(root,source,onSave,onCancel){
     if(origin>=0&&!keyboard&&origin!==i){session.move(origin,i);origin=-1;}
     update();
   });
+  board.enableBeadDrag((from,to)=>{
+    if(!session.move(from,to))return false;
+    index=to;origin=-1;update();return true;
+  });
   board.canvas.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&origin>=0&&index>=0){session.move(origin,index);origin=-1;update();}
   });
@@ -53,16 +57,18 @@ export function mountEditor(root,source,onSave,onCancel){
     if(forward)session.redo();else session.undo();
     origin=index=-1;board.mark(-1);update();
   }
-  function shift(dx,dy,expand){
+  function shift(dx,dy,operation){
     try{
-      if(session.shift(dx,dy,expand)){origin=index=-1;board.mark(-1);}
+      const changed=operation==='trim'?session.trim(dx,dy):session.shift(dx,dy,operation==='expand');
+      if(changed){origin=index=-1;board.mark(-1);}
       update();
     }catch(e){status.textContent=message(e);}
   }
-  function arrows(expand){
+  function arrows(operation){
     return el('div',{class:'edit-arrows'},[[-1,0,'←',t('左','left')],[0,-1,'↑',t('上','up')],[0,1,'↓',t('下','down')],[1,0,'→',t('右','right')]].map(([dx,dy,arrow,side])=>{
-      const b=button(arrow,()=>shift(dx,dy,expand));
-      b.title=expand?t('向','Expand ')+side+t('加 5 格',' by 5'):t('全图向','Move board ')+side+t('移动 1 格',' by 1');
+      const b=button(arrow,()=>shift(dx,dy,operation));
+      if(operation==='trim')b.title=t('从'+side+'侧删除 5 格','Trim 5 from '+(dy<0?'top':dy>0?'bottom':side));
+      else b.title=operation==='expand'?t('向','Expand ')+side+t('加 5 格',' by 5'):t('全图向','Move board ')+side+t('移动 1 格',' by 1');
       b.setAttribute('aria-label',b.title);return b;
     }));
   }
@@ -94,7 +100,7 @@ export function mountEditor(root,source,onSave,onCancel){
     Object.assign(display,session.doc);if(resized)board.fit();else board.refresh();
     const cell=display.cells[index];
     label.textContent=display.name;size.textContent=display.cols+' × '+display.rows;
-    detail.textContent=index<0?t('点选一个格子','Select a cell'):coords(index)+' · '+(cell?.code||t('空格','Empty'));
+    detail.textContent=index<0?t('点格子选中，拖豆子移动','Tap to select, drag a bead to move'):coords(index)+' · '+(cell?.code||t('空格','Empty'));
     move.textContent=origin<0?t('移动此豆','Move bead'):index===origin?t('取消移动','Cancel move'):t('移到此格','Move here');
     apply.disabled=index<0;replace.disabled=erase.disabled=!cell;move.disabled=origin<0&&!cell;
     undo.disabled=!session.canUndo;redo.disabled=!session.canRedo;save.disabled=!session.dirty;
@@ -105,8 +111,9 @@ export function mountEditor(root,source,onSave,onCancel){
     el('h2',{},t('编辑图纸','Edit pattern')),detail,
     el('div',{},el('label',{for:'edit-target'},t('目标色号','Target code')),el('div',{class:'edit-color'},browse,input)),codes,
     el('div',{class:'edit-buttons'},apply,replace,move,erase),
-    el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),arrows(false)),
-    el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows(true)),status);
+    el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),arrows('move')),
+    el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows('expand')),
+    el('fieldset',{},el('legend',{},t('删除空边 · 5 格','Trim empty edge · 5 cells')),arrows('trim')),status);
   const flip=button(t('左右翻转','Flip horizontally'),()=>{session.flip();origin=index=-1;board.mark(-1);update();});
   shell.append(el('header',{class:'editor-title'},label,size,el('div',{},cancel,copy,save)),
     el('div',{class:'editor-body'},el('section',{class:'drawing'},board.canvas,

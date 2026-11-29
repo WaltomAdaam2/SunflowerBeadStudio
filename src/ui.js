@@ -30,6 +30,8 @@ const errors={
   editStorage:['保存失败，本轮编辑仍在。请检查浏览器存储后重试。','Could not save. Your edits are still open. Check browser storage and try again.'],
   moveEdge:['边缘有豆子，无法继续移动。可以先在这一侧加 5 格。','A bead would leave the board. Add five cells on that side first.'],
   expandLimit:['每边最多 500 格。','Each board dimension is limited to 500 cells.'],
+  trimLimit:['拼板至少保留 5 行和 5 列。','Keep at least five rows and five columns.'],
+  trimOccupied:['这 5 格内有豆子或待确认格，请先移走或删除。','This strip contains beads or unresolved cells. Move or erase them first.'],
   size:['拼板行列须为 1–500 的整数，请核对尺寸和起始编号。','Use 1–500 whole rows and columns. Check the board size and coordinate origin.'],
   invalidSvg:['SVG 文件损坏，请重新选择文件。','Invalid SVG. Choose another file.'],
   flatSvg:['没有逐格坐标和色号。请打开带格子数据的 SVG 图纸。','No cell coordinates or codes. Open a structured SVG pattern.'],

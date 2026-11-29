@@ -21,7 +21,9 @@ Site code © 2026 WaltomAdaam2 and contributors, licensed under [GPL-3.0-only](L
 
 ## SVG and palette compatibility
 
-Select **Edit pattern** to paint or erase a cell, replace all matching beads, or move a bead by selecting its destination. Occupied cells swap. Move the board one cell at a time or add five cells at any edge, up to 500 per dimension. The editor keeps the latest 32 steps for undo and redo. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
+Select **Edit pattern** to paint or erase a cell or replace matching beads. Drag a bead with a mouse or one finger onto an empty cell to move it, or onto another bead to swap. Release outside the grid to cancel. You can also select **Move bead** and pick a destination. Drag empty space to pan, or pinch to zoom.
+
+Move the pattern one cell at a time. Add or trim five rows or columns at any edge, keeping 5–500 cells per dimension. A strip must be empty to trim it, including unresolved cells. Each drop or trim is one undo step. The editor keeps the latest 32 steps for undo and redo. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
 
 **Flip horizontally** beside Fit saves the reflected grid and exports it in that orientation. Text remains upright. Standardized titles switch between 正面 and 镜像. Flip again to restore the previous arrangement. Original sheet shows the imported layout for comparison.
 

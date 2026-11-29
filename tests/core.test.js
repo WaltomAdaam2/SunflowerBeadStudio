@@ -91,3 +91,19 @@ test('each expansion adds five empty cells on the requested side; movement never
   }
   assert.throws(()=>editSession(board('limit',500,500)).shift(0,1,true),/expandLimit/);
 });
+test('trim removes exactly five empty cells on each chosen edge and preserves history on rejection',()=>{
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const doc=board('Corners',5,5);
+    doc.cells[0]={code:'?',color:'#aaaaaa',pending:true};doc.cells[24]={code:'H2',color:'#ffffff'};
+    const s=editSession(doc);
+    assert.throws(()=>s.trim(dx,dy),/trimLimit/);s.shift(dx,dy,true);
+    const expanded=s.doc;
+    assert.throws(()=>s.trim(-dx,-dy),/trimOccupied/);assert.equal(s.doc,expanded);
+    s.trim(dx,dy);assert.deepEqual(s.doc.cells,doc.cells);assert.equal(s.doc.rows,5);assert.equal(s.doc.cols,5);
+    s.undo();assert.equal(s.doc,expanded);s.redo();assert.deepEqual(s.doc,doc);
+  }
+  const pending=board('Unresolved edge',5,10);
+  pending.cells[4]={code:'?',color:'#aaaaaa',pending:true};
+  const s=editSession(pending);
+  assert.throws(()=>s.trim(-1,0),/trimOccupied/);assert.equal(s.canUndo,false);
+});

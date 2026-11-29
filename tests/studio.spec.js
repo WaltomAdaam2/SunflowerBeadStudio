@@ -362,3 +362,47 @@ test('invalid colors and failed writes leave the editing session recoverable',as
   await save.click();await expect(page.locator('.swatches')).toContainText('M15');
   await page.reload();await expect(page.locator('.swatches')).toContainText('M15');
 });
+
+test.describe('direct bead dragging',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:820}});
+  async function editor(page){
+    await upload(page,{name:'corners.svg',mimeType:'image/svg+xml',buffer:await readFile(new URL('../public/example-5x5.svg',import.meta.url))});
+    await page.getByRole('button',{name:'编辑图纸'}).click();
+    const board=page.locator('.board'),b=await board.boundingBox(),s=Math.min(b.width-50,b.height-50)/5;
+    const pos=(r,c)=>({x:b.x+b.width/2+(c-2)*s,y:b.y+b.height/2+(r-2)*s});
+    const click=name=>page.getByRole('button',{name,exact:true}).click();
+    const inspect=async(r,c,value)=>{
+      const p=pos(r,c);await page.mouse.click(p.x,p.y);
+      await expect(page.locator('.edit-tools>output').first()).toHaveText('行 '+(r+1)+' · 列 '+(c+1)+' · '+value);
+    };
+    return {pos,click,inspect,b};
+  }
+  test('mouse drops move or swap once, outside drops cancel, and empty edges trim with undo',async({page})=>{
+    await page.setViewportSize({width:1200,height:800});
+    const {pos,click,inspect,b}=await editor(page);
+    async function drag(from,to){await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:6});await page.mouse.up();}
+    await drag(pos(0,0),{x:b.x+2,y:b.y+2});await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();
+    await drag(pos(0,0),pos(2,2));await inspect(2,2,'H2');await inspect(0,0,'空格');
+    await drag(pos(2,2),pos(4,3));await inspect(2,2,'H7');await inspect(4,3,'H2');
+    await click('撤销');await inspect(4,3,'H7');await inspect(2,2,'H2');await click('撤销');
+    await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();await inspect(0,0,'H2');
+    await click('向左加 5 格');await click('从右侧删除 5 格');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
+    await click('从左侧删除 5 格');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
+    await click('撤销');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
+  });
+  test('single-finger drops move and swap, interrupted drags and pinches never commit',async({page,browserName})=>{
+    test.skip(browserName!=='chromium','Chromium provides the touch injection protocol');
+    const {pos,click,inspect}=await editor(page);
+    const cdp=await page.context().newCDPSession(page);
+    const touch=(type,...points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map((p,i)=>({...p,id:i+1}))});
+    const a=pos(0,0),b=pos(2,2),c=pos(4,3);
+    await touch('touchStart',a);await touch('touchMove',b);await touch('touchCancel');
+    await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();
+    await touch('touchStart',a);await touch('touchMove',b);await touch('touchEnd');await inspect(2,2,'H2');
+    await touch('touchStart',b);await touch('touchMove',c);await touch('touchEnd');await inspect(2,2,'H7');
+    await click('撤销');await inspect(2,2,'H2');await click('撤销');
+    await touch('touchStart',a);await touch('touchMove',b);await touch('touchStart',b,c);
+    await touch('touchMove',a,c);await touch('touchEnd');await click('全图');
+    await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();await inspect(0,0,'H2');
+  });
+});

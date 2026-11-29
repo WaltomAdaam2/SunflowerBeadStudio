@@ -37,18 +37,19 @@ export function editSession(source){
     [cells[from],cells[to]]=[cells[to],cells[from]];
     return commit({...current,cells});
   }
-  function shift(dx,dy,expand=false){
-    const step=expand?5:1;
+  function changeBoard(dx,dy,resize){
     if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return false;
-    const cols=current.cols+(expand?Math.abs(dx)*step:0),rows=current.rows+(expand?Math.abs(dy)*step:0);
+    const cols=current.cols+Math.abs(dx)*resize,rows=current.rows+Math.abs(dy)*resize;
+    if(cols<5||rows<5)throw Error('trimLimit');
     if(cols>500||rows>500)throw Error('expandLimit');
-    const result=transform(current,{cols,rows,left:expand?Math.max(-dx,0)*step:dx,top:expand?Math.max(-dy,0)*step:dy});
-    if(result.lost)throw Error('moveEdge');
-    if(!expand&&!current.cells.some(Boolean))return false;
+    const result=transform(current,{cols,rows,left:resize?Math.max(-dx,0)*resize:dx,top:resize?Math.max(-dy,0)*resize:dy});
+    if(result.lost)throw Error(resize<0?'trimOccupied':'moveEdge');
+    if(!resize&&!current.cells.some(Boolean))return false;
     return commit(result.doc);
   }
   return {get doc(){return current;},get dirty(){return current!==source;},get canUndo(){return !!undo.length;},get canRedo(){return !!redo.length;},
-    recolor,move,shift,flip(){commit(reflected(current));},
+    recolor,move,shift(dx,dy,expand=false){return changeBoard(dx,dy,expand?5:0);},
+    trim(dx,dy){return changeBoard(dx,dy,-5);},flip(){commit(reflected(current));},
     undo(){if(undo.length){redo.push(current);current=undo.pop();}},
     redo(){if(redo.length){undo.push(current);current=redo.pop();}}
   };
