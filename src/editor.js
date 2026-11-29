@@ -53,7 +53,12 @@ export function mountEditor(root,source,onSave,onCancel){
   input.onkeydown=e=>{if(e.key==='Enter'&&index>=0)paint(false);};
   const coords=i=>t('行 ','Row ')+(Math.floor(i/display.cols)+1)+t(' · 列 ',' · Col ')+(i%display.cols+1);
   const undo=button(t('撤销','Undo'),()=>history(false)),redo=button(t('重做','Redo'),()=>history(true));
+  undo.setAttribute('aria-label',undo.textContent);redo.setAttribute('aria-label',redo.textContent);
+  undo.title=t('撤销 (Ctrl+Z)','Undo (Ctrl+Z)');redo.title=t('重做 (Ctrl+Y)','Redo (Ctrl+Y)');
+  undo.setAttribute('aria-keyshortcuts','Control+Z Meta+Z');
+  redo.setAttribute('aria-keyshortcuts','Control+Y Control+Shift+Z Meta+Shift+Z');
   function history(forward){
+    if(forward?!session.canRedo:!session.canUndo)return;
     if(forward)session.redo();else session.undo();
     origin=index=-1;board.mark(-1);update();
   }
@@ -77,11 +82,11 @@ export function mountEditor(root,source,onSave,onCancel){
   const copy=button(t('另存副本','Save a copy'),()=>finish(true));
   const cancel=button(t('取消','Cancel'),()=>{if(!session.dirty||confirm(t('放弃本轮编辑？','Discard these edits?')))onCancel();});
   const shell=el('section',{class:'pattern-editor'});
-  shell.addEventListener('keydown',e=>{
-    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,dialog'))return;
+  function shortcuts(e){
+    if(saving||!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest?.('input,textarea,dialog,[contenteditable=true]'))return;
     const key=e.key.toLowerCase();
     if(key==='z'||key==='y'){e.preventDefault();history(key==='y'||e.shiftKey);}
-  });
+  }
   async function finish(asCopy){
     if(saving)return;
     let name=session.doc.name;
@@ -115,11 +120,18 @@ export function mountEditor(root,source,onSave,onCancel){
     el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows('expand')),
     el('fieldset',{},el('legend',{},t('删除空边 · 5 格','Trim empty edge · 5 cells')),arrows('trim')),status);
   const flip=button(t('左右翻转','Flip horizontally'),()=>{session.flip();origin=index=-1;board.mark(-1);update();});
-  shell.append(el('header',{class:'editor-title'},label,size,el('div',{},cancel,copy,save)),
-    el('div',{class:'editor-body'},el('section',{class:'drawing'},board.canvas,
-      el('div',{class:'canvas-tools'},undo,redo,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()),flip)),tools));
+  const historyButtons=el('div',{class:'edit-history',role:'group','aria-label':t('编辑历史','Edit history')},undo,redo);
+  const caption=el('div',{class:'edit-caption'},label,size);
+  const saveButtons=el('div',{class:'edit-save'},cancel,copy,save);
+  const header=el('header',{class:'editor-title'},historyButtons,saveButtons);
+  const canvasTools=el('div',{class:'canvas-tools'},button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()),flip);
+  const compact=matchMedia('(max-width:640px)');
+  function placeCaption(){if(compact.matches)canvasTools.prepend(caption);else header.insertBefore(caption,saveButtons);}
+  placeCaption();compact.addEventListener('change',placeCaption);
+  shell.append(header,el('div',{class:'editor-body'},el('section',{class:'drawing'},board.canvas,canvasTools),tools));
   root.append(shell);update();
   function beforeUnload(e){if(session.dirty){e.preventDefault();e.returnValue='';}}
   window.addEventListener('beforeunload',beforeUnload);
-  return ()=>{window.removeEventListener('beforeunload',beforeUnload);board.destroy();};
+  document.addEventListener('keydown',shortcuts);
+  return ()=>{compact.removeEventListener('change',placeCaption);document.removeEventListener('keydown',shortcuts);window.removeEventListener('beforeunload',beforeUnload);board.destroy();};
 }

@@ -214,12 +214,18 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 main:has(>.pattern-editor){max-width:none}
 .pattern-editor{height:100dvh;display:flex;flex-direction:column;background:var(--ground)}
 .editor-title{flex:none;min-height:44px;gap:10px;padding:4px 12px}
-.editor-title h1{font:600 1.15rem Georgia,"Songti SC",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.editor-title small{white-space:nowrap}.editor-title>div{display:flex;gap:5px;margin-left:auto}
+.edit-caption{display:flex;align-items:baseline;gap:5px;min-width:0}
+.edit-caption h1{font:600 1.15rem Georgia,"Songti SC",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit-caption small{white-space:nowrap}.edit-history,.edit-save{display:flex;gap:4px;flex:none}
+.edit-save{margin-left:auto}.edit-history button{border-color:var(--accent)}.edit-history button:disabled{border-color:var(--line)}
+.edit-history button:not(:disabled){background:var(--selected)}
+.edit-history button::before{content:'↶';margin-right:4px}.edit-history button+button::before{content:'↷'}
+@media(max-width:360px){.edit-history button::before{display:none}}
 .editor-title button,.edit-tools button{min-height:36px;font-size:.86rem;padding:4px 10px;white-space:nowrap}
 .editor-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 238px}
 .editor-body .drawing{border:0;border-radius:0;background:var(--ground);min-height:0}
-.editor-body .canvas-tools{flex-wrap:nowrap}.editor-body .canvas-tools button:nth-child(2){margin-right:auto}
+.editor-body .canvas-tools{flex-wrap:nowrap;justify-content:flex-end}
+.canvas-tools .edit-caption{margin-right:auto}.canvas-tools .edit-caption h1{font-size:.86rem}.canvas-tools .edit-caption small{font-size:.71rem}
 .edit-tools{min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper);border-left:1px solid var(--line)}
 .edit-tools h2{font-size:1.05rem}.edit-tools label,.edit-tools legend,.edit-tools output{font-size:.85rem}
 .edit-tools output{min-height:1.4em;color:var(--muted);font-variant-numeric:tabular-nums}

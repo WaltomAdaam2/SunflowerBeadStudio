@@ -384,15 +384,22 @@ test.describe('direct bead dragging',()=>{
     await drag(pos(0,0),{x:b.x+2,y:b.y+2});await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();
     await drag(pos(0,0),pos(2,2));await inspect(2,2,'H2');await inspect(0,0,'空格');
     await drag(pos(2,2),pos(4,3));await inspect(2,2,'H7');await inspect(4,3,'H2');
-    await click('撤销');await inspect(4,3,'H7');await inspect(2,2,'H2');await click('撤销');
+    const history=page.getByRole('group',{name:'编辑历史'}),undo=history.getByRole('button',{name:'撤销',exact:true}),redo=history.getByRole('button',{name:'重做',exact:true});
+    const bounds=await history.boundingBox();expect(bounds.x).toBeLessThan(20);expect(bounds.y).toBeLessThan(15);
+    await page.keyboard.press('Control+z');await inspect(4,3,'H7');await inspect(2,2,'H2');
+    await page.keyboard.press('Control+y');await inspect(4,3,'H2');
+    await undo.click();await undo.click();
     await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();await inspect(0,0,'H2');
     await click('向左加 5 格');await click('从右侧删除 5 格');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
     await click('从左侧删除 5 格');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
-    await click('撤销');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
+    await undo.click();await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
+    await redo.click();await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
   });
   test('single-finger drops move and swap, interrupted drags and pinches never commit',async({page,browserName})=>{
     test.skip(browserName!=='chromium','Chromium provides the touch injection protocol');
     const {pos,click,inspect}=await editor(page);
+    const history=page.getByRole('group',{name:'编辑历史'}),bounds=await history.boundingBox();
+    expect(bounds.x).toBeLessThan(20);expect(bounds.y).toBeLessThan(15);
     const cdp=await page.context().newCDPSession(page);
     const touch=(type,...points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map((p,i)=>({...p,id:i+1}))});
     const a=pos(0,0),b=pos(2,2),c=pos(4,3);
