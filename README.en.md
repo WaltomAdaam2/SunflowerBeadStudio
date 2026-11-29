@@ -19,6 +19,8 @@ IndexedDB stores each pattern, selection, visibility, sort and viewport. Returni
 
 Site code © 2026 WaltomAdaam2 and contributors, licensed under [GPL-3.0-only](LICENSE). Pattern rights belong to their respective owners. Palette data retains its [MIT license and attribution](public/beadcolors-LICENSE.txt).
 
+The controls and the recolored `flower-duotone` site mark use Phosphor Icons 2.1.1 (`ph`), copyright Phosphor Icons, distributed under MIT through Iconify. The site serves the selected SVGs locally. [Pinned Iconify source](https://github.com/iconify/icon-sets/blob/91cddda5881a81d7bb535b0a6b24f72ce966d486/json/ph.json) · [Phosphor Icons](https://github.com/phosphor-icons/core) · [Full icon license](public/phosphor-LICENSE.txt)
+
 ## SVG and palette compatibility
 
 Select **Edit pattern** to paint or erase a cell or replace matching beads. Drag a bead with a mouse or one finger onto an empty cell to move it, or onto another bead to swap. Release outside the grid to cancel. You can also select **Move bead** and pick a destination. Drag empty space to pan, or pinch to zoom.

@@ -4,6 +4,19 @@ import {readFile} from 'node:fs/promises';
 const fixture=(name='Fern',other='A2')=>({name:name+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" data-grid-rows="70" data-grid-cols="70"><title>${name}</title><g data-row="0" data-col="0" data-mard="H02"><rect fill="#ffffff"/></g><g data-row="32" data-col="25" data-mard="${other}"><rect fill="#ddaa33"/></g><g data-row="33" data-col="25" data-mard="A10"><rect style="fill:rgb(12, 32, 44)"/></g><text>H02 × 3</text></svg>`)});
 const upload=(p,files)=>p.locator('input[accept*=".svg"]').setInputFiles(files);
 test.beforeEach(async({page})=>{await page.goto('./');});
+test('licensed local icons render in the mobile toolbar and editor',async({page})=>{
+  await page.setViewportSize({width:390,height:820});
+  const license=page.getByRole('link',{name:/Phosphor.*MIT/});
+  const response=await page.request.get(await license.evaluate(a=>a.href));
+  expect(await response.text()).toContain('Copyright (c) 2023 Phosphor Icons');
+  await upload(page,fixture());
+  const edit=page.getByRole('button',{name:'编辑图纸'});
+  await expect.poll(()=>edit.locator('use').evaluate(use=>use.getBBox().width)).toBeGreaterThan(0);
+  await edit.click();
+  const undo=page.getByRole('button',{name:'撤销',exact:true});
+  await expect(undo.locator('use')).toHaveAttribute('href',/phosphor\.svg#arrow-u-up-left$/);
+  await expect.poll(()=>undo.locator('use').evaluate(use=>use.getBBox().width)).toBeGreaterThan(0);
+});
 test('first visit, language, theme and empty library',async({page})=>{
   await expect(page.getByText('图纸库还是空的')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');

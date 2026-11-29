@@ -206,7 +206,8 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .reading .swatches{display:flex;flex:1 1 auto;flex-direction:column;gap:1px;max-height:none;min-height:0;overflow:auto}
 .reading .swatches button{flex:none;min-height:27px;padding:2px}.reading .swatch-row{gap:3px;font-size:.78rem}.reading .swatch-row span{font-size:.68rem}
 .reading .swatch-row i{height:12px;width:12px}
-.chosen .swatch-row b::before{content:'✓ ';font-size:.8em}
+.ui-icon{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.16em;flex:none;pointer-events:none}
+.chosen .swatch-row .ui-icon,.browse-colors .ui-icon{width:.85em;height:.85em}
 .reading:is([data-dock=top],[data-dock=bottom]) .palette-panel,.reading:is([data-dock=top],[data-dock=bottom]) .swatches{flex-direction:row}
 .reading:is([data-dock=top],[data-dock=bottom]) .swatches button{padding:2px 6px;border:0;border-right:1px solid var(--line)}
 @media(pointer:coarse){.reading .swatches button,.focus-controls button,.focus-controls select{min-height:36px}}
@@ -219,8 +220,8 @@ main:has(>.pattern-editor){max-width:none}
 .edit-caption small{white-space:nowrap}.edit-history,.edit-save{display:flex;gap:4px;flex:none}
 .edit-save{margin-left:auto}.edit-history button{border-color:var(--accent)}.edit-history button:disabled{border-color:var(--line)}
 .edit-history button:not(:disabled){background:var(--selected)}
-.edit-history button::before{content:'↶';margin-right:4px}.edit-history button+button::before{content:'↷'}
-@media(max-width:360px){.edit-history button::before{display:none}}
+.edit-history .ui-icon{margin-right:4px}
+@media(max-width:360px){.edit-history .ui-icon{display:none}}
 .editor-title button,.edit-tools button{min-height:36px;font-size:.86rem;padding:4px 10px;white-space:nowrap}
 .editor-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 238px}
 .editor-body .drawing{border:0;border-radius:0;background:var(--ground);min-height:0}

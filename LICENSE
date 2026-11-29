@@ -1,3 +1,15 @@
+Sunflower Bead Studio — Copyright 2026 WaltomAdaam2 and contributors.
+The project code is licensed under GPL-3.0-only. The GPL text follows below.
+
+Third-party notices
+
+* public/phosphor.svg and public/sunflower.svg use Phosphor Icons 2.1.1,
+  Copyright (c) 2023 Phosphor Icons, under the MIT License. Icons are
+  distributed via https://github.com/iconify/icon-sets (collection "ph").
+  The flower-duotone icon uses project colors. See public/phosphor-LICENSE.txt
+  for the complete copyright and permission notice.
+* The beadcolors palette retains its MIT notice in public/beadcolors-LICENSE.txt.
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 

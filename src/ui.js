@@ -17,7 +17,16 @@ export function el(tag,attrs={},...children) {
   e.append(...children.flat().filter(x=>x!=null));
   return e;
 }
-export const button=(label,click,cls='')=>el('button',{type:'button',class:cls,onclick:click,'aria-label':label==='+'?t('放大','Zoom in'):label==='−'?t('缩小','Zoom out'):null},label);
+export function icon(name){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+  svg.setAttribute('class','ui-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  use.setAttribute('href',import.meta.env.BASE_URL+'phosphor.svg#'+name);svg.append(use);return svg;
+}
+export function button(label,click,cls=''){
+  const zoom=label==='+'||label==='−';
+  return el('button',{type:'button',class:cls,onclick:click,'aria-label':zoom?(label==='+'?t('放大','Zoom in'):t('缩小','Zoom out')):null},
+    zoom?icon(label==='+'?'plus':'minus'):label);
+}
 export function field(label,input) { input.setAttribute('aria-label',label); return el('label',{class:'field'},el('span',{},label),input); }
 export function select(values,current,change) {
   const s=el('select',{onchange:()=>change(s.value)},values.map(([v,label])=>el('option',{value:v},label)));

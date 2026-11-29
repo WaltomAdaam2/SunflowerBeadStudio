@@ -4,7 +4,7 @@ import { importSvg,differences } from './svg.js';
 import * as db from './storage.js';
 import {patternCanvas} from './canvas.js';
 import {reflected} from './edits.js';
-import {el,button,t,settings,notice,message,persistSettings,prefsFailed,saveFile,field,select,sortOptions} from './ui.js';
+import {el,button,icon,t,settings,notice,message,persistSettings,prefsFailed,saveFile,field,select,sortOptions} from './ui.js';
 
 let docs=[],lastId=null,route='library',active=null,converter,dispose=()=>{},routeVersion=0;
 const views=new Map(), summaries=new WeakMap(), thumbnails=new WeakMap();
@@ -103,7 +103,8 @@ function library(){
       el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio/blob/main/LICENSE'},'GPL-3.0-only'),t(' 发布。图纸版权归各自权利人。','; pattern rights belong to their respective owners.')),
     el('p',{class:'site-credit'},el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio'},t('项目源码','Source code')),' · ',
       el('a',{href:'https://pages.github.com/'},t('由 GitHub Pages 托管','Hosted on GitHub Pages')),' · ',
-      el('a',{href:import.meta.env.BASE_URL+'beadcolors-LICENSE.txt'},t('色表数据许可（MIT）','Palette data license (MIT)')))));
+      el('a',{href:import.meta.env.BASE_URL+'beadcolors-LICENSE.txt'},t('色表数据许可（MIT）','Palette data license (MIT)')),' · ',
+      el('a',{href:import.meta.env.BASE_URL+'phosphor-LICENSE.txt'},t('Phosphor 图标许可（MIT）','Phosphor icon license (MIT)')))));
   main.append(library);
 }
 function showSheet(d){
@@ -134,11 +135,13 @@ function viewer(){
     highlightTools.hidden=!v.selected;
     badge.textContent=v.selected?v.selected+' · '+(items.find(x=>x.code===v.selected)?.count||0)+t(' 颗',' beads'):t('色表','Palette')+' · '+items.length;
   }
+  const checkmark=icon('check');
   function choose(code){
+    checkmark.remove();
     const previous=list.querySelector('.chosen');
     if(previous){previous.classList.remove('chosen');previous.setAttribute('aria-pressed','false');}
     v.selected=v.selected===code?null:code;
-    if(v.selected){const next=list.querySelector('[data-code="'+v.selected+'"]');next.classList.add('chosen');next.setAttribute('aria-pressed','true');}
+    if(v.selected){const next=list.querySelector('[data-code="'+v.selected+'"]');next.classList.add('chosen');next.setAttribute('aria-pressed','true');next.querySelector('b').prepend(checkmark);}
     showHighlight();board.refresh();remember(d);
   }
   function swatches(){
@@ -146,6 +149,7 @@ function viewer(){
     list.replaceChildren(...ordered(items,v.sort).map(item=>{
       const chosen=v.selected===item.code;
       const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads'))),()=>choose(item.code),chosen?'chosen':'');
+      if(chosen)b.querySelector('b').prepend(checkmark);
       b.dataset.code=item.code;b.setAttribute('aria-pressed',String(chosen));return b;}));
   }
   const visible=el('output',{},v.visibility+'%'),range=el('input',{type:'range','aria-label':t('其他颜色可见度','Other colors'),min:0,max:100,value:v.visibility,oninput:()=>{v.visibility=Number(range.value);visible.textContent=v.visibility+'%';board.refresh();saveSoon();}});
@@ -169,10 +173,10 @@ function viewer(){
   const diff=differences(d);
   let focused=false,native=false,normalFolded=false;
   function headerButton(label,symbol,action,cls){
-    const control=button([el('span',{class:'button-symbol','aria-hidden':'true'},symbol),el('span',{class:'button-label'},label)],action,cls);
+    const control=button([el('span',{class:'button-symbol'},icon(symbol)),el('span',{class:'button-label'},label)],action,cls);
     control.setAttribute('aria-label',label);control.title=label;return control;
   }
-  const full=headerButton(t('全屏','Full screen'),'⛶',()=>setFocus(true),'primary');
+  const full=headerButton(t('全屏','Full screen'),'corners-out',()=>setFocus(true),'primary');
   const exit=button(t('退出','Exit'),()=>setFocus(false));
   exit.setAttribute('aria-label',t('退出全屏','Exit full screen'));
   const dock=select([['top',t('顶部','Top')],['right',t('右侧','Right')],['bottom',t('底部','Bottom')],['left',t('左侧','Left')]],settings.dockPosition,v=>{
@@ -216,11 +220,11 @@ function viewer(){
   flip.setAttribute('aria-pressed',String(!!d.flipped));
   grid.append(el('section',{class:'drawing'},board.canvas,el('div',{class:'canvas-tools'},info,button('−',()=>board.zoom(.8)),button('+',()=>board.zoom(1.25)),button(t('全图','Fit'),()=>board.fit()),flip)),panel,reopen);
   workspace.append(el('header',{class:'work-title'},el('a',{class:'skip',href:'#pattern-board'},t('跳至拼板','Skip to board')),
-    headerButton(t('图纸库','Library'),'←',()=>navigate('library'),'back-library'),
+    headerButton(t('图纸库','Library'),'arrow-left',()=>navigate('library'),'back-library'),
     el('div',{class:'pattern-name'},el('h1',{title:d.name},d.name),el('small',{},meta(d))),
-    el('div',{class:'actions'},d.sheet?headerButton(t('整张原图','Original sheet'),'▧',()=>showSheet(d)):null,
-      pending?headerButton(t('校对未知格','Review pending cells'),'?',()=>startReview(d)):headerButton(t('下载 SVG','Download SVG'),'↓',()=>saveFile(d.name,exportSvg(d))),
-      headerButton(t('编辑图纸','Edit pattern'),'✎',()=>navigate('editor')),full)),
+    el('div',{class:'actions'},d.sheet?headerButton(t('整张原图','Original sheet'),'image',()=>showSheet(d)):null,
+      pending?headerButton(t('校对未知格','Review pending cells'),'question',()=>startReview(d)):headerButton(t('下载 SVG','Download SVG'),'download-simple',()=>saveFile(d.name,exportSvg(d))),
+      headerButton(t('编辑图纸','Edit pattern'),'pencil-simple',()=>navigate('editor')),full)),
     ...(diff.length?[el('p',{class:'warning'},t('图例 → 实际用量：','Legend → actual counts: ')+diff.join(', '))]:[]),grid);
   main.append(workspace);
   swatches();

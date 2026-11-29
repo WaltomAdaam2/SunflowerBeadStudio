@@ -37,6 +37,8 @@ IndexedDB 保存图纸和每张图自己的选色、可见度、排序与视图�
 
 网站代码版权归 WaltomAdaam2 与贡献者所有，按 [GPL-3.0-only](LICENSE) 发布。图纸版权归各自权利人。色表保留上列 MIT 许可及原作者署名。
 
+界面图标采用 Iconify 收录的 Phosphor Icons 2.1.1（`ph`），版权归 Phosphor Icons 所有，使用 MIT 许可。按钮图标和重新配色的 `flower-duotone` 站点标识随网站本地发布。[Iconify 图标源文件](https://github.com/iconify/icon-sets/blob/91cddda5881a81d7bb535b0a6b24f72ce966d486/json/ph.json) · [Phosphor Icons](https://github.com/phosphor-icons/core) · [完整图标许可](public/phosphor-LICENSE.txt)
+
 ## 本地运行与验证
 
 使用 Node.js 24 和 npm。

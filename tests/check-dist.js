@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-const allowed=/^(index\.html|sunflower\.svg|example-5x5\.svg|ai-pattern-instructions\.(md|json)|beadcolors-LICENSE\.txt|assets\/[a-zA-Z0-9_-]+\.(js|css))$/;
+const allowed=/^(index\.html|(?:sunflower|phosphor|example-5x5)\.svg|ai-pattern-instructions\.(md|json)|(?:beadcolors|phosphor)-LICENSE\.txt|assets\/[a-zA-Z0-9_-]+\.(js|css))$/;
 async function check(dir=''){
   for(const entry of await readdir(join('dist',dir),{withFileTypes:true})){
     const file=dir+entry.name;

@@ -1,7 +1,7 @@
 import { editSession } from './edits.js';
 import { canonical,palette } from './model.js';
 import { patternCanvas } from './canvas.js';
-import { el,t,button,message } from './ui.js';
+import { el,t,button,icon,message } from './ui.js';
 
 export function mountEditor(root,source,onSave,onCancel){
   const session=editSession(source),display={...source};
@@ -23,7 +23,7 @@ export function mountEditor(root,source,onSave,onCancel){
   const input=el('input',{id:'edit-target',list:'editor-codes',maxlength:8,value:'H2',spellcheck:'false',autocomplete:'off','aria-label':t('目标色号','Target code')});
   const codes=el('datalist',{id:'editor-codes'},Object.keys(palette).map(code=>el('option',{value:code})));
   const chip=el('i',{'aria-hidden':'true',class:'edit-chip'});
-  const browse=button([chip,el('span',{'aria-hidden':'true'},'⌄')],openColors,'browse-colors');
+  const browse=button([chip,icon('caret-down')],openColors,'browse-colors');
   browse.title=t('打开 221 色表','Browse 221 colors');browse.setAttribute('aria-label',browse.title);
   function openColors(){
     const dialog=el('dialog',{class:'edit-colors','aria-label':browse.title});
@@ -54,6 +54,7 @@ export function mountEditor(root,source,onSave,onCancel){
   const coords=i=>t('行 ','Row ')+(Math.floor(i/display.cols)+1)+t(' · 列 ',' · Col ')+(i%display.cols+1);
   const undo=button(t('撤销','Undo'),()=>history(false)),redo=button(t('重做','Redo'),()=>history(true));
   undo.setAttribute('aria-label',undo.textContent);redo.setAttribute('aria-label',redo.textContent);
+  undo.prepend(icon('arrow-u-up-left'));redo.prepend(icon('arrow-u-up-right'));
   undo.title=t('撤销 (Ctrl+Z)','Undo (Ctrl+Z)');redo.title=t('重做 (Ctrl+Y)','Redo (Ctrl+Y)');
   undo.setAttribute('aria-keyshortcuts','Control+Z Meta+Z');
   redo.setAttribute('aria-keyshortcuts','Control+Y Control+Shift+Z Meta+Shift+Z');
@@ -70,8 +71,8 @@ export function mountEditor(root,source,onSave,onCancel){
     }catch(e){status.textContent=message(e);}
   }
   function arrows(operation){
-    return el('div',{class:'edit-arrows'},[[-1,0,'←',t('左','left')],[0,-1,'↑',t('上','up')],[0,1,'↓',t('下','down')],[1,0,'→',t('右','right')]].map(([dx,dy,arrow,side])=>{
-      const b=button(arrow,()=>shift(dx,dy,operation));
+    return el('div',{class:'edit-arrows'},[[-1,0,'arrow-left',t('左','left')],[0,-1,'arrow-up',t('上','up')],[0,1,'arrow-down',t('下','down')],[1,0,'arrow-right',t('右','right')]].map(([dx,dy,arrow,side])=>{
+      const b=button(icon(arrow),()=>shift(dx,dy,operation));
       if(operation==='trim')b.title=t('从'+side+'侧删除 5 格','Trim 5 from '+(dy<0?'top':dy>0?'bottom':side));
       else b.title=operation==='expand'?t('向','Expand ')+side+t('加 5 格',' by 5'):t('全图向','Move board ')+side+t('移动 1 格',' by 1');
       b.setAttribute('aria-label',b.title);return b;
