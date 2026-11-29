@@ -322,15 +322,15 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
   await click('左右翻转');await click('编辑图纸');
   await pick(0,0);await click('打开 221 色表');await expect(page.locator('.edit-color-grid button')).toHaveCount(221);
   await page.getByLabel('搜索色号').fill('B1');await click('B1');await click('应用到此格');
-  await click('移动此豆');await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('B1');
+  await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('H7');
   await click('全图向上移动 1 格');await expect(page.locator('.edit-tools')).toContainText('边缘有豆子');
   await click('向上加 5 格');await click('全图向上移动 1 格');
   await click('撤销');await click('重做');await click('保存');
   await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
-  await page.reload();await pick(8,3,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
-  await click('编辑图纸');await pick(8,3,10);await click('删除此豆');
+  await page.reload();await pick(4,0,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
+  await click('编辑图纸');await pick(4,0,10);await click('删除此豆');
   page.once('dialog',d=>d.accept());await click('取消');await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
-  await click('编辑图纸');await pick(8,3,10);await click('删除此豆');
+  await click('编辑图纸');await pick(4,0,10);await click('删除此豆');
   page.once('dialog',d=>d.accept(d.defaultValue()));await click('另存副本');
   await expect(page.getByRole('heading',{name:'角落校验 副本 · 拼豆图纸 · 正面'})).toBeVisible();
   await expect(page.getByText('5 × 10 · 1 色 · 1 颗')).toBeVisible();await click('图纸库');
@@ -376,7 +376,7 @@ test('invalid colors and failed writes leave the editing session recoverable',as
   await page.reload();await expect(page.locator('.swatches')).toContainText('M15');
 });
 
-test.describe('direct bead dragging',()=>{
+test.describe('editor canvas navigation',()=>{
   test.use({hasTouch:true,viewport:{width:390,height:820}});
   async function editor(page){
     await upload(page,{name:'corners.svg',mimeType:'image/svg+xml',buffer:await readFile(new URL('../public/example-5x5.svg',import.meta.url))});
@@ -388,27 +388,26 @@ test.describe('direct bead dragging',()=>{
       const p=pos(r,c);await page.mouse.click(p.x,p.y);
       await expect(page.locator('.edit-tools>output').first()).toHaveText('行 '+(r+1)+' · 列 '+(c+1)+' · '+value);
     };
-    return {pos,click,inspect,b};
+    return {pos,click,inspect};
   }
-  test('mouse drops move or swap once, outside drops cancel, and empty edges trim with undo',async({page})=>{
+  test('dragging a bead pans without editing, and empty edges trim with undo',async({page})=>{
     await page.setViewportSize({width:1200,height:800});
-    const {pos,click,inspect,b}=await editor(page);
+    const {pos,click,inspect}=await editor(page);
     async function drag(from,to){await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:6});await page.mouse.up();}
-    await drag(pos(0,0),{x:b.x+2,y:b.y+2});await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();
-    await drag(pos(0,0),pos(2,2));await inspect(2,2,'H2');await inspect(0,0,'空格');
-    await drag(pos(2,2),pos(4,3));await inspect(2,2,'H7');await inspect(4,3,'H2');
+    await expect(page.getByRole('button',{name:'移动此豆'})).toHaveCount(0);
+    await drag(pos(0,0),pos(2,2));
+    const center=pos(2,2);await page.mouse.click(center.x,center.y);
+    await expect(page.locator('.edit-tools>output').first()).toHaveText('行 1 · 列 1 · H2');
+    await click('全图');await inspect(0,0,'H2');await inspect(2,2,'空格');await inspect(4,3,'H7');
     const history=page.getByRole('group',{name:'编辑历史'}),undo=history.getByRole('button',{name:'撤销',exact:true}),redo=history.getByRole('button',{name:'重做',exact:true});
     const bounds=await history.boundingBox();expect(bounds.x).toBeLessThan(20);expect(bounds.y).toBeLessThan(15);
-    await page.keyboard.press('Control+z');await inspect(4,3,'H7');await inspect(2,2,'H2');
-    await page.keyboard.press('Control+y');await inspect(4,3,'H2');
-    await undo.click();await undo.click();
-    await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();await inspect(0,0,'H2');
+    await expect(undo).toBeDisabled();
     await click('向左加 5 格');await click('从右侧删除 5 格');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
     await click('从左侧删除 5 格');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
-    await undo.click();await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
-    await redo.click();await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
+    await page.keyboard.press('Control+z');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
+    await expect(redo).toBeEnabled();await page.keyboard.press('Control+y');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
   });
-  test('single-finger drops move and swap, interrupted drags and pinches never commit',async({page,browserName})=>{
+  test('single-finger drags pan from occupied cells, cancel and pinch leave the grid intact',async({page,browserName})=>{
     test.skip(browserName!=='chromium','Chromium provides the touch injection protocol');
     const {pos,click,inspect}=await editor(page);
     const history=page.getByRole('group',{name:'编辑历史'}),bounds=await history.boundingBox();
@@ -418,9 +417,9 @@ test.describe('direct bead dragging',()=>{
     const a=pos(0,0),b=pos(2,2),c=pos(4,3);
     await touch('touchStart',a);await touch('touchMove',b);await touch('touchCancel');
     await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();
-    await touch('touchStart',a);await touch('touchMove',b);await touch('touchEnd');await inspect(2,2,'H2');
-    await touch('touchStart',b);await touch('touchMove',c);await touch('touchEnd');await inspect(2,2,'H7');
-    await click('撤销');await inspect(2,2,'H2');await click('撤销');
+    await click('全图');await touch('touchStart',a);await touch('touchMove',b);await touch('touchEnd');
+    await page.touchscreen.tap(b.x,b.y);await expect(page.locator('.edit-tools>output').first()).toHaveText('行 1 · 列 1 · H2');
+    await click('全图');await inspect(2,2,'空格');await inspect(4,3,'H7');
     await touch('touchStart',a);await touch('touchMove',b);await touch('touchStart',b,c);
     await touch('touchMove',a,c);await touch('touchEnd');await click('全图');
     await expect(page.getByRole('button',{name:'撤销'})).toBeDisabled();await inspect(0,0,'H2');

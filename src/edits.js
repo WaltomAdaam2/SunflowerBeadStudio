@@ -31,12 +31,6 @@ export function editSession(source){
     });
     return changed&&commit({...current,cells});
   }
-  function move(from,to){
-    if(from===to||!current.cells[from]||!Number.isInteger(to)||to<0||to>=current.cells.length)return false;
-    const cells=current.cells.slice();
-    [cells[from],cells[to]]=[cells[to],cells[from]];
-    return commit({...current,cells});
-  }
   function changeBoard(dx,dy,resize){
     if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return false;
     const cols=current.cols+Math.abs(dx)*resize,rows=current.rows+Math.abs(dy)*resize;
@@ -48,7 +42,7 @@ export function editSession(source){
     return commit(result.doc);
   }
   return {get doc(){return current;},get dirty(){return current!==source;},get canUndo(){return !!undo.length;},get canRedo(){return !!redo.length;},
-    recolor,move,shift(dx,dy,expand=false){return changeBoard(dx,dy,expand?5:0);},
+    recolor,shift(dx,dy,expand=false){return changeBoard(dx,dy,expand?5:0);},
     trim(dx,dy){return changeBoard(dx,dy,-5);},flip(){commit(reflected(current));},
     undo(){if(undo.length){redo.push(current);current=undo.pop();}},
     redo(){if(redo.length){undo.push(current);current=redo.pop();}}

@@ -64,14 +64,14 @@ test('board padding keeps the original row stride and adds empty cells at the en
   assert.equal(padded.cells[51*60],null);
   assert.deepEqual(counts(padded),counts(source));assert.equal(padBoard(padded),padded);
 });
-test('editing handles aliases, empty cells, swaps and branched undo without changing the original',()=>{
+test('editing handles aliases, empty cells and branched undo without changing the original',()=>{
   const doc=board('Test',5,5);
   doc.cells[0]={code:'H02',color:'#eeeeee'};doc.cells[1]={code:'H2',color:'#ffffff'};
   doc.cells[2]={code:'P1',color:'#888888',pending:true};
   const s=editSession(doc);
   assert.equal(s.recolor(0,'P1'),false);assert.equal(s.dirty,false);
   s.recolor(0,'b1',true);assert.deepEqual(s.doc.cells.slice(0,2),Array(2).fill({code:'B1',color:palette.B1}));
-  s.move(0,2);assert.deepEqual(s.doc.cells[0],doc.cells[2]);s.move(2,4);assert.equal(s.doc.cells[2],null);
+  s.recolor(4,'B1');assert.equal(s.doc.cells[2],doc.cells[2]);
   s.recolor(4,null);s.undo();assert.equal(s.doc.cells[4].code,'B1');
   s.redo();assert.equal(s.doc.cells[4],null);s.undo();s.recolor(4,'H7');assert.equal(s.canRedo,false);
   assert.equal(doc.cells[0].code,'H02');assert.equal(doc.cells[4],null);

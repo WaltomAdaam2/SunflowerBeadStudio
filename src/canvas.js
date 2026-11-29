@@ -8,7 +8,6 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   let frame=0,layout,selected=-1;
   const pointers=new Map(),inks=new Map();
   let moved=false,start;
-  let onDrop,dragFrom=-1;
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
   const pad=25;
   function updateLayout(W,H){
@@ -60,15 +59,6 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
       }
     }
     if(selected>=0){ctx.strokeStyle='#194dc6';ctx.lineWidth=3;ctx.strokeRect(x+(selected%doc.cols)*size+1,y+Math.floor(selected/doc.cols)*size+1,size-2,size-2);}
-    if(moved&&dragFrom>=0&&doc.cells[dragFrom]){
-      const p=pointers.values().next().value,target=cellAt(p),cell=doc.cells[dragFrom];
-      if(target>=0){
-        ctx.strokeStyle='#194dc6';ctx.lineWidth=2;
-        ctx.strokeRect(x+(target%doc.cols)*size+1,y+Math.floor(target/doc.cols)*size+1,size-2,size-2);
-      }
-      ctx.globalAlpha=.8;ctx.fillStyle=cell.color;ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
-      ctx.fillStyle=ink(cell.color);ctx.fillText(cell.pending?'?':cell.code,p.x,p.y,size*.94);
-    }
     ctx.restore();
     const gutterX=Math.max(0,x-pad),gutterY=Math.max(0,y-pad);
     ctx.fillStyle=getComputedStyle(canvas).color;ctx.font=Math.min(11,size*.58)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -106,10 +96,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   canvas.onpointerdown=e=>{
     if(!layout)return;
     canvas.setPointerCapture(e.pointerId);const p=point(e);
-    if(!pointers.size){
-      start=p;moved=false;
-      const i=cellAt(p);dragFrom=onDrop&&e.button===0&&doc.cells[i]?i:-1;
-    }else{moved=true;dragFrom=-1;refresh();}
+    if(!pointers.size){start=p;moved=false;}else moved=true;
     pointers.set(e.pointerId,p);
   };
   canvas.onpointermove=e=>{
@@ -119,8 +106,7 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
     if(pointers.size===1){
       if(Math.hypot(p.x-start.x,p.y-start.y)>3)moved=true;
       if(moved){
-        if(dragFrom>=0)refresh();
-        else{view.cx-=(p.x-old.x)/layout.size;view.cy-=(p.y-old.y)/layout.size;viewChanged();}
+        view.cx-=(p.x-old.x)/layout.size;view.cy-=(p.y-old.y)/layout.size;viewChanged();
       }
     }else if(pointers.size===2){
       const [a,b]=prev,[c,d]=pointers.values();
@@ -132,19 +118,17 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   canvas.onpointerup=e=>{
     if(!pointers.has(e.pointerId))return;
     pointers.delete(e.pointerId);
-    const from=dragFrom,i=cellAt(point(e));dragFrom=-1;
-    if(moved){
-      if(from>=0){if(i>=0&&i!==from&&onDrop(from,i))selected=i;refresh();}
-    }else if(i>=0){
+    if(moved)return;
+    const i=cellAt(point(e));
+    if(i>=0){
       if(onClear&&selected===i)clearPick();else{selected=i;onPick?.(i);refresh();}
     }else if(onClear)clearPick();
   };
   canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-    if(pointers.delete(e.pointerId)){dragFrom=-1;moved=true;refresh();}
+    if(pointers.delete(e.pointerId))moved=true;
   };
   canvas.onkeydown=e=>{
     if(!layout)return;
-    if(e.key==='Escape'&&dragFrom>=0){pointers.clear();dragFrom=-1;moved=true;refresh();return;}
     if(['+','=','-','Home'].includes(e.key)){e.preventDefault();if(e.key==='Home')fit();else zoom(e.key==='-'?.8:1.25);return;}
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-doc.cols,ArrowDown:doc.cols}[e.key];
     if(delta){e.preventDefault();selected=clamp(selected<0?0:selected+delta,0,doc.cells.length-1);focus(selected);onPick?.(selected,true);}
@@ -152,6 +136,6 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   function focus(i){selected=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;refresh();}
   const ro=new ResizeObserver(refresh);
   ro.observe(canvas);
-  return {canvas,refresh,fit,zoom,focus,clearPick,enableBeadDrag(drop){onDrop=drop;},
-    mark(i){selected=i;dragFrom=-1;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
+  return {canvas,refresh,fit,zoom,focus,clearPick,
+    mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
 }

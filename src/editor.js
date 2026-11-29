@@ -6,19 +6,8 @@ import { el,t,button,icon,message } from './ui.js';
 export function mountEditor(root,source,onSave,onCancel){
   const session=editSession(source),display={...source};
   const view={zoom:1,cx:null,cy:null,visibility:100,selected:null};
-  let index=-1,origin=-1,saving=false;
-  const board=patternCanvas(display,view,(i,keyboard)=>{
-    index=i;
-    if(origin>=0&&!keyboard&&origin!==i){session.move(origin,i);origin=-1;}
-    update();
-  });
-  board.enableBeadDrag((from,to)=>{
-    if(!session.move(from,to))return false;
-    index=to;origin=-1;update();return true;
-  });
-  board.canvas.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&origin>=0&&index>=0){session.move(origin,index);origin=-1;update();}
-  });
+  let index=-1,saving=false;
+  const board=patternCanvas(display,view,i=>{index=i;update();});
   const status=el('output',{'aria-live':'polite'}),detail=el('output');
   const input=el('input',{id:'edit-target',list:'editor-codes',maxlength:8,value:'H2',spellcheck:'false',autocomplete:'off','aria-label':t('目标色号','Target code')});
   const codes=el('datalist',{id:'editor-codes'},Object.keys(palette).map(code=>el('option',{value:code})));
@@ -43,12 +32,11 @@ export function mountEditor(root,source,onSave,onCancel){
   function paint(all){
     const key=canonical(input.value);
     if(!key){status.textContent=t('请选择经典 MARD 221 色号。','Choose a classic MARD 221 code.');input.focus();return;}
-    input.value=key;origin=-1;session.recolor(index,key,all);update();
+    input.value=key;session.recolor(index,key,all);update();
   }
   const apply=button(t('应用到此格','Apply to cell'),()=>paint(false),'primary');
   const replace=button(t('替换全部同色','Replace matching beads'),()=>paint(true));
-  const erase=button(t('删除此豆','Erase bead'),()=>{session.recolor(index,null);origin=-1;update();});
-  const move=button('',()=>{if(origin>=0&&origin!==index){session.move(origin,index);origin=-1;}else origin=origin>=0?-1:index;update();board.canvas.focus({preventScroll:true});});
+  const erase=button(t('删除此豆','Erase bead'),()=>{session.recolor(index,null);update();});
   input.oninput=()=>{chip.style.backgroundColor=palette[canonical(input.value)]||'transparent';};
   input.onkeydown=e=>{if(e.key==='Enter'&&index>=0)paint(false);};
   const coords=i=>t('行 ','Row ')+(Math.floor(i/display.cols)+1)+t(' · 列 ',' · Col ')+(i%display.cols+1);
@@ -61,12 +49,12 @@ export function mountEditor(root,source,onSave,onCancel){
   function history(forward){
     if(forward?!session.canRedo:!session.canUndo)return;
     if(forward)session.redo();else session.undo();
-    origin=index=-1;board.mark(-1);update();
+    index=-1;board.mark(-1);update();
   }
   function shift(dx,dy,operation){
     try{
       const changed=operation==='trim'?session.trim(dx,dy):session.shift(dx,dy,operation==='expand');
-      if(changed){origin=index=-1;board.mark(-1);}
+      if(changed){index=-1;board.mark(-1);}
       update();
     }catch(e){status.textContent=message(e);}
   }
@@ -106,21 +94,20 @@ export function mountEditor(root,source,onSave,onCancel){
     Object.assign(display,session.doc);if(resized)board.fit();else board.refresh();
     const cell=display.cells[index];
     label.textContent=display.name;size.textContent=display.cols+' × '+display.rows;
-    detail.textContent=index<0?t('点格子选中，拖豆子移动','Tap to select, drag a bead to move'):coords(index)+' · '+(cell?.code||t('空格','Empty'));
-    move.textContent=origin<0?t('移动此豆','Move bead'):index===origin?t('取消移动','Cancel move'):t('移到此格','Move here');
-    apply.disabled=index<0;replace.disabled=erase.disabled=!cell;move.disabled=origin<0&&!cell;
+    detail.textContent=index<0?t('点选格子，拖动画布','Tap a cell to select it. Drag to pan.'):coords(index)+' · '+(cell?.code||t('空格','Empty'));
+    apply.disabled=index<0;replace.disabled=erase.disabled=!cell;
     undo.disabled=!session.canUndo;redo.disabled=!session.canRedo;save.disabled=!session.dirty;
-    status.textContent=origin<0?'':t('请选择目标格；已有豆子会互换。','Select a destination. Occupied cells swap.');
+    status.textContent='';
     input.oninput();
   }
   const tools=el('aside',{class:'edit-tools','aria-label':t('编辑工具','Editing tools')},
     el('h2',{},t('编辑图纸','Edit pattern')),detail,
     el('div',{},el('label',{for:'edit-target'},t('目标色号','Target code')),el('div',{class:'edit-color'},browse,input)),codes,
-    el('div',{class:'edit-buttons'},apply,replace,move,erase),
+    el('div',{class:'edit-buttons'},apply,replace,erase),
     el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),arrows('move')),
     el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows('expand')),
     el('fieldset',{},el('legend',{},t('删除空边 · 5 格','Trim empty edge · 5 cells')),arrows('trim')),status);
-  const flip=button(t('左右翻转','Flip horizontally'),()=>{session.flip();origin=index=-1;board.mark(-1);update();});
+  const flip=button(t('左右翻转','Flip horizontally'),()=>{session.flip();index=-1;board.mark(-1);update();});
   const historyButtons=el('div',{class:'edit-history',role:'group','aria-label':t('编辑历史','Edit history')},undo,redo);
   const caption=el('div',{class:'edit-caption'},label,size);
   const saveButtons=el('div',{class:'edit-save'},cancel,copy,save);
