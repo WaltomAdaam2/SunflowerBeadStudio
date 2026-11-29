@@ -23,7 +23,7 @@ The controls and the recolored `flower-duotone` site mark use Phosphor Icons 2.1
 
 ## SVG and palette compatibility
 
-Select **Edit pattern** to paint or erase a cell or replace matching beads. Drag anywhere on the board with a mouse or one finger to pan, or pinch to zoom.
+Select **Edit pattern**. Choose a color from the 221-color palette under **Target code** to paint a cell or replace matching beads. You can also erase the selected bead. Drag anywhere on the board with a mouse or one finger to pan, or pinch to zoom.
 
 Move the pattern one cell at a time. Add or trim five rows or columns at any edge, keeping 5–500 cells per dimension. A strip must be empty to trim it, including unresolved cells. Each trim is one undo step. Use Undo (Ctrl+Z) and Redo (Ctrl+Y) at the top left to step through the latest 32 edits. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
 

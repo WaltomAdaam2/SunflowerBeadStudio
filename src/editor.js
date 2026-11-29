@@ -1,5 +1,5 @@
 import { editSession } from './edits.js';
-import { canonical,palette } from './model.js';
+import { palette } from './model.js';
 import { patternCanvas } from './canvas.js';
 import { el,t,button,icon,message } from './ui.js';
 
@@ -9,36 +9,36 @@ export function mountEditor(root,source,onSave,onCancel){
   let index=-1,saving=false;
   const board=patternCanvas(display,view,i=>{index=i;update();});
   const status=el('output',{'aria-live':'polite'}),detail=el('output');
-  const input=el('input',{id:'edit-target',list:'editor-codes',maxlength:8,value:'H2',spellcheck:'false',autocomplete:'off','aria-label':t('目标色号','Target code')});
-  const codes=el('datalist',{id:'editor-codes'},Object.keys(palette).map(code=>el('option',{value:code})));
-  const chip=el('i',{'aria-hidden':'true',class:'edit-chip'});
-  const browse=button([chip,icon('caret-down')],openColors,'browse-colors');
-  browse.title=t('打开 221 色表','Browse 221 colors');browse.setAttribute('aria-label',browse.title);
+  let targetCode='H2';
+  const chip=el('i',{'aria-hidden':'true',class:'edit-chip',style:{backgroundColor:palette[targetCode]}});
+  const codeLabel=el('span',{id:'edit-code'},targetCode);
+  const browse=button([chip,codeLabel,icon('caret-down')],openColors,'browse-colors');
+  browse.id='edit-target';browse.setAttribute('aria-haspopup','dialog');
+  browse.setAttribute('aria-labelledby','edit-target-label edit-code');
   function openColors(){
-    const dialog=el('dialog',{class:'edit-colors','aria-label':browse.title});
+    const dialog=el('dialog',{class:'edit-colors','aria-labelledby':'palette-heading'});
     const search=el('input',{type:'search',placeholder:t('搜索色号','Search by code'),'aria-label':t('搜索色号','Search by code')});
     const choices=el('div',{class:'edit-color-grid'});
     function filter(){
       const prefix=search.value.trim().toUpperCase();
       choices.replaceChildren(...Object.entries(palette).filter(([code])=>code.startsWith(prefix)).map(([code,color])=>{
-        const b=button([el('i',{'aria-hidden':'true',style:{backgroundColor:color}}),code],()=>{input.value=code;input.oninput();dialog.close();});
-        b.setAttribute('aria-pressed',String(code===canonical(input.value)));return b;
+        const b=button([el('i',{'aria-hidden':'true',style:{backgroundColor:color}}),code],()=>{
+          targetCode=code;codeLabel.textContent=code;chip.style.backgroundColor=color;dialog.close();
+        });
+        b.setAttribute('aria-pressed',String(code===targetCode));return b;
       }));
     }
     search.oninput=filter;filter();
-    dialog.append(el('div',{class:'edit-colors-head'},el('h2',{},t('选择色号','Choose a color')),button(t('关闭','Close'),()=>dialog.close())),search,choices);
-    dialog.onclose=()=>dialog.remove();shell.append(dialog);dialog.showModal();
+    dialog.append(el('div',{class:'edit-colors-head'},el('h2',{id:'palette-heading'},t('选择色号','Choose a color')),button(t('关闭','Close'),()=>dialog.close())),search,choices);
+    dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dialog.close();}};
+    dialog.onclose=()=>{dialog.remove();browse.focus();};shell.append(dialog);dialog.showModal();
   }
   function paint(all){
-    const key=canonical(input.value);
-    if(!key){status.textContent=t('请选择经典 MARD 221 色号。','Choose a classic MARD 221 code.');input.focus();return;}
-    input.value=key;session.recolor(index,key,all);update();
+    session.recolor(index,targetCode,all);update();
   }
   const apply=button(t('应用到此格','Apply to cell'),()=>paint(false),'primary');
   const replace=button(t('替换全部同色','Replace matching beads'),()=>paint(true));
   const erase=button(t('删除此豆','Erase bead'),()=>{session.recolor(index,null);update();});
-  input.oninput=()=>{chip.style.backgroundColor=palette[canonical(input.value)]||'transparent';};
-  input.onkeydown=e=>{if(e.key==='Enter'&&index>=0)paint(false);};
   const coords=i=>t('行 ','Row ')+(Math.floor(i/display.cols)+1)+t(' · 列 ',' · Col ')+(i%display.cols+1);
   const undo=button(t('撤销','Undo'),()=>history(false)),redo=button(t('重做','Redo'),()=>history(true));
   undo.setAttribute('aria-label',undo.textContent);redo.setAttribute('aria-label',redo.textContent);
@@ -98,11 +98,10 @@ export function mountEditor(root,source,onSave,onCancel){
     apply.disabled=index<0;replace.disabled=erase.disabled=!cell;
     undo.disabled=!session.canUndo;redo.disabled=!session.canRedo;save.disabled=!session.dirty;
     status.textContent='';
-    input.oninput();
   }
   const tools=el('aside',{class:'edit-tools','aria-label':t('编辑工具','Editing tools')},
     el('h2',{},t('编辑图纸','Edit pattern')),detail,
-    el('div',{},el('label',{for:'edit-target'},t('目标色号','Target code')),el('div',{class:'edit-color'},browse,input)),codes,
+    el('div',{},el('label',{id:'edit-target-label',for:'edit-target'},t('目标色号','Target code')),browse),
     el('div',{class:'edit-buttons'},apply,replace,erase),
     el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),arrows('move')),
     el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows('expand')),

@@ -230,13 +230,13 @@ main:has(>.pattern-editor){max-width:none}
 .edit-tools{min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--paper);border-left:1px solid var(--line)}
 .edit-tools h2{font-size:1.05rem}.edit-tools label,.edit-tools legend,.edit-tools output{font-size:.85rem}
 .edit-tools output{min-height:1.4em;color:var(--muted);font-variant-numeric:tabular-nums}
-.edit-color{display:flex;align-items:center;gap:5px}.edit-chip,.edit-color-grid i{width:20px;height:20px;border:1px solid var(--line);border-radius:3px;flex:none}
-.edit-tools .browse-colors{display:flex;align-items:center;gap:3px;padding:4px}
+.edit-chip,.edit-color-grid i{width:20px;height:20px;border:1px solid var(--line);border-radius:3px;flex:none}
+.edit-tools .browse-colors{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
+.browse-colors .ui-icon{margin-inline-start:auto}
 .edit-colors[open]{width:min(470px,95vw);max-height:80dvh;display:flex;flex-direction:column;overflow:hidden;padding:12px}
 .edit-colors-head,.edit-color-grid button{display:flex;align-items:center;justify-content:space-between}
 .edit-colors-head button{min-height:32px}.edit-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px;overflow-y:auto;min-height:0}
 .edit-color-grid button{min-height:36px;gap:3px;padding:4px;font-size:.8rem;margin:0}.edit-color-grid [aria-pressed=true]{border-color:var(--focus)}
-.edit-color input{min-height:36px;padding:4px 8px}
 .edit-buttons,.edit-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .edit-tools fieldset{border:0;border-top:1px solid var(--line);padding:5px 0 0;margin:0}
 .edit-arrows{grid-template-columns:repeat(4,minmax(0,1fr))}

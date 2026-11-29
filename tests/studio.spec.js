@@ -320,8 +320,9 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
   expect(file.suggestedFilename()).toBe('角落校验 · 拼豆图纸 · 镜像.svg');
   expect(await readFile(await file.path(),'utf8')).toContain('data-row="0" data-col="4" data-mard="H2"');
   await click('左右翻转');await click('编辑图纸');
-  await pick(0,0);await click('打开 221 色表');await expect(page.locator('.edit-color-grid button')).toHaveCount(221);
-  await page.getByLabel('搜索色号').fill('B1');await click('B1');await click('应用到此格');
+  await pick(0,0);await click('目标色号 H2');await expect(page.locator('.edit-color-grid button')).toHaveCount(221);
+  await click('B1');await expect(page.getByRole('button',{name:'目标色号 B1'})).toBeFocused();
+  await click('应用到此格');
   await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('H7');
   await click('全图向上移动 1 格');await expect(page.locator('.edit-tools')).toContainText('边缘有豆子');
   await click('向上加 5 格');await click('全图向上移动 1 格');
@@ -341,7 +342,8 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
 test('a newer revision in another tab is preserved and a conflicting edit can be saved as a copy',async({page,context})=>{
   await upload(page,fixture());await page.getByRole('button',{name:'编辑图纸'}).click();
   await page.locator('.board').focus();await page.keyboard.press('ArrowRight');
-  await page.getByLabel('目标色号').fill('F1');await page.getByRole('button',{name:'应用到此格'}).click();
+  await page.getByRole('button',{name:'目标色号 H2'}).click();await page.getByRole('button',{name:'F1',exact:true}).click();
+  await page.getByRole('button',{name:'应用到此格'}).click();
   const other=await context.newPage();await other.goto('./');await other.getByRole('button',{name:'左右翻转'}).click();
   await expect(other.locator('.flip-board')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'保存',exact:true}).click();
@@ -356,13 +358,19 @@ test('a newer revision in another tab is preserved and a conflicting edit can be
   await expect(other.locator('.swatches')).not.toContainText('F1');
 });
 
-test('invalid colors and failed writes leave the editing session recoverable',async({page})=>{
+test('target colors require a palette choice and failed writes leave the editing session recoverable',async({page})=>{
   await upload(page,fixture());await page.getByRole('button',{name:'编辑图纸'}).click();
   const board=page.locator('.board');await board.focus();await page.keyboard.press('ArrowRight');
-  const target=page.getByLabel('目标色号');await target.fill('Z99');await target.press('Enter');
-  await expect(page.locator('.edit-tools')).toContainText('请选择经典 MARD 221 色号');
+  const target=page.getByRole('button',{name:'目标色号 H2'});
+  await expect(page.locator('.edit-tools input')).toHaveCount(0);
+  await target.press('Enter');const search=page.getByLabel('搜索色号');await search.fill('Z99');await search.press('Enter');
+  await expect(page.locator('.edit-color-grid button')).toHaveCount(0);
+  await search.press('Escape');await expect(target).toBeFocused();
   await expect(page.getByRole('button',{name:'保存',exact:true})).toBeDisabled();
-  await target.fill('M15');await target.press('Enter');
+  await target.press('Space');await search.fill('M15');
+  await page.getByRole('button',{name:'M15',exact:true}).press('Enter');
+  await expect(page.getByRole('button',{name:'目标色号 M15'})).toBeFocused();
+  await page.getByRole('button',{name:'应用到此格'}).click();
   await page.evaluate(()=>{
     const put=IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put=function(...args){
