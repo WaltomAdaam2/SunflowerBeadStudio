@@ -320,7 +320,7 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
   expect(file.suggestedFilename()).toBe('角落校验 · 拼豆图纸 · 镜像.svg');
   expect(await readFile(await file.path(),'utf8')).toContain('data-row="0" data-col="4" data-mard="H2"');
   await click('左右翻转');await click('编辑图纸');
-  await pick(0,0);await click('目标色号 H2');await expect(page.locator('.edit-color-grid button')).toHaveCount(221);
+  await pick(0,0);await click('目标色号 H2');await expect(page.locator('.edit-color-grid button')).toHaveCount(222);
   await click('B1');await expect(page.getByRole('button',{name:'目标色号 B1'})).toBeFocused();
   await click('应用到此格');
   await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('H7');
@@ -382,6 +382,22 @@ test('target colors require a palette choice and failed writes leave the editing
   await expect(page.locator('.edit-tools')).toContainText('保存失败');
   await save.click();await expect(page.locator('.swatches')).toContainText('M15');
   await page.reload();await expect(page.locator('.swatches')).toContainText('M15');
+});
+
+test('empty target clears one cell or matching beads and supports undo and redo',async({page})=>{
+  await upload(page,fixture('Empty target','H2'));
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  const board=page.locator('.board'),detail=page.locator('.edit-tools>output').first();
+  await click('编辑图纸');await board.press('ArrowRight');
+  await click('目标色号 H2');await click('空格');
+  await expect(page.getByRole('button',{name:'保存',exact:true})).toBeDisabled();
+  await click('应用到此格');await expect(detail).toContainText('空格');
+  await click('撤销');await board.press('ArrowRight');await expect(detail).toContainText('H02');
+  await click('替换全部同色');await click('撤销');await click('重做');await click('保存');
+  await page.reload();await expect(page.getByText('70 × 70 · 1 色 · 1 颗')).toBeVisible();
+  const download=page.waitForEvent('download');await click('下载 SVG');
+  const svg=await readFile(await (await download).path(),'utf8');
+  expect(svg.match(/data-mard="[^"]+"/g)).toEqual(['data-mard="A10"']);
 });
 
 test.describe('editor canvas navigation',()=>{

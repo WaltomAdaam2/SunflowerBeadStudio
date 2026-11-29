@@ -19,11 +19,15 @@ export function mountEditor(root,source,onSave,onCancel){
     const dialog=el('dialog',{class:'edit-colors','aria-labelledby':'palette-heading'});
     const search=el('input',{type:'search',placeholder:t('搜索色号','Search by code'),'aria-label':t('搜索色号','Search by code')});
     const choices=el('div',{class:'edit-color-grid'});
+    const options=[[null,'transparent'],...Object.entries(palette)];
+    const emptyLabel=t('空格','Empty');
     function filter(){
       const prefix=search.value.trim().toUpperCase();
-      choices.replaceChildren(...Object.entries(palette).filter(([code])=>code.startsWith(prefix)).map(([code,color])=>{
-        const b=button([el('i',{'aria-hidden':'true',style:{backgroundColor:color}}),code],()=>{
-          targetCode=code;codeLabel.textContent=code;chip.style.backgroundColor=color;dialog.close();
+      choices.replaceChildren(...options.filter(([code])=>(code??emptyLabel).toUpperCase().startsWith(prefix)).map(([code,color])=>{
+        const label=code??emptyLabel;
+        const b=button([el('i',{'aria-hidden':'true',class:code===null?'empty-chip':'',style:{backgroundColor:color}}),label],()=>{
+          targetCode=code;codeLabel.textContent=label;chip.style.backgroundColor=color;
+          chip.classList.toggle('empty-chip',code===null);dialog.close();
         });
         b.setAttribute('aria-pressed',String(code===targetCode));return b;
       }));

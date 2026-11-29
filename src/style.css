@@ -231,6 +231,7 @@ main:has(>.pattern-editor){max-width:none}
 .edit-tools h2{font-size:1.05rem}.edit-tools label,.edit-tools legend,.edit-tools output{font-size:.85rem}
 .edit-tools output{min-height:1.4em;color:var(--muted);font-variant-numeric:tabular-nums}
 .edit-chip,.edit-color-grid i{width:20px;height:20px;border:1px solid var(--line);border-radius:3px;flex:none}
+.empty-chip{background-image:linear-gradient(135deg,transparent 46%,currentColor 48% 52%,transparent 54%)}
 .edit-tools .browse-colors{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
 .browse-colors .ui-icon{margin-inline-start:auto}
 .edit-colors[open]{width:min(470px,95vw);max-height:80dvh;display:flex;flex-direction:column;overflow:hidden;padding:12px}
