@@ -48,6 +48,7 @@ main{max-width:1580px;margin:auto}
 .library-empty h2{margin-top:8px;font-size:1.5rem}.library-empty .primary{margin-top:8px}
 .library-help{display:flex;flex-wrap:wrap;gap:0 20px;padding-top:8px;border-top:1px solid var(--line)}
 .library-help a{display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-size:.86rem;text-underline-offset:3px}
+.site-credit{width:100%;font-size:.78rem;line-height:1.8}.site-credit a{display:inline;font-size:inherit}
 .last-pattern{border-bottom:1px solid var(--line);color:var(--muted);font-size:.88rem}
 .pattern-index article{border-bottom:1px solid var(--line)}
 .card-open{flex:1;min-width:0;text-align:left;background:none;border-color:transparent;padding:10px 0}

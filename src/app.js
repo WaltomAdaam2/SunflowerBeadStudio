@@ -91,7 +91,12 @@ function library(){
   library.append(el('footer',{class:'library-help'},
     el('a',{href:import.meta.env.BASE_URL+'ai-pattern-instructions.md',download:'ai-pattern-instructions.md'},t('下载 AI 制图说明（Markdown）','AI pattern instructions (Chinese Markdown)')),
     el('a',{href:import.meta.env.BASE_URL+'ai-pattern-instructions.json',download:'ai-pattern-instructions.json','aria-label':t('下载 AI 制图说明（JSON）','Download AI pattern instructions (JSON)')},t('JSON 版','JSON version')),
-    el('a',{href:import.meta.env.BASE_URL+'example-5x5.svg',download:'角落校验 · 拼豆图纸 · 正面.svg'},t('下载示例 SVG','Download sample SVG'))));
+    el('a',{href:import.meta.env.BASE_URL+'example-5x5.svg',download:'角落校验 · 拼豆图纸 · 正面.svg'},t('下载示例 SVG','Download sample SVG')),
+    el('p',{class:'site-credit'},t('© 2026 WaltomAdaam2 与贡献者。网站代码以 ','© 2026 WaltomAdaam2 and contributors. Site code is licensed under '),
+      el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio/blob/main/LICENSE'},'GPL-3.0-only'),t(' 发布。图纸版权归各自权利人。','; pattern rights belong to their respective owners.')),
+    el('p',{class:'site-credit'},el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio'},t('项目源码','Source code')),' · ',
+      el('a',{href:'https://pages.github.com/'},t('由 GitHub Pages 托管','Hosted on GitHub Pages')),' · ',
+      el('a',{href:import.meta.env.BASE_URL+'beadcolors-LICENSE.txt'},t('色表数据许可（MIT）','Palette data license (MIT)')))));
   main.append(library);
 }
 function showSheet(d){
