@@ -394,7 +394,9 @@ test('empty target clears one cell or matching beads and supports undo and redo'
   await click('应用到此格');await expect(detail).toContainText('空格');
   await click('撤销');await board.press('ArrowRight');await expect(detail).toContainText('H02');
   await click('替换全部同色');await click('撤销');await click('重做');await click('保存');
-  await page.reload();await expect(page.getByText('70 × 70 · 1 色 · 1 颗')).toBeVisible();
+  const savedSummary=page.getByText('70 × 70 · 1 色 · 1 颗');
+  await expect(savedSummary).toBeVisible();
+  await page.reload();await expect(savedSummary).toBeVisible();
   const download=page.waitForEvent('download');await click('下载 SVG');
   const svg=await readFile(await (await download).path(),'utf8');
   expect(svg.match(/data-mard="[^"]+"/g)).toEqual(['data-mard="A10"']);
