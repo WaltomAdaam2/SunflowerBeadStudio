@@ -394,7 +394,7 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
 
 test('a newer revision in another tab is preserved and a conflicting edit can be saved as a copy',async({page,context})=>{
   await upload(page,fixture());await page.getByRole('button',{name:'编辑图纸'}).click();
-  await page.locator('.board').focus();await page.keyboard.press('ArrowRight');
+  await page.locator('.pattern-editor .board').press('ArrowRight');
   await page.getByRole('button',{name:'目标色号 H2'}).click();await page.getByRole('button',{name:'F1',exact:true}).click();
   await page.getByRole('button',{name:'应用到此格'}).click();
   const other=await context.newPage();await other.goto('./');await resumeLast(other);await other.getByRole('button',{name:'左右翻转'}).click();
