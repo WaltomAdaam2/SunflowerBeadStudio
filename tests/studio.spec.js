@@ -31,6 +31,8 @@ test('first visit, language, theme and empty library',async({page})=>{
 });
 test('legacy blank borders, per-pattern restore, sort, visibility and SVG round trip',async({page})=>{
   await upload(page,[fixture(),fixture('Bud','B1')]);
+  await expect(page.locator('.card-open strong')).toHaveText(['Fern','Bud']);
+  await page.locator('.card-open').filter({hasText:'Fern'}).click();
   await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();
   await expect(page.getByText('70 × 70 · 3 色 · 3 颗')).toBeVisible();
   await expect(page.getByText(/H02 · 3 → 1/)).toBeVisible();
@@ -50,6 +52,41 @@ test('legacy blank borders, per-pattern restore, sort, visibility and SVG round 
   const result=await page.evaluate(s=>{const svg=new DOMParser().parseFromString(s,'image/svg+xml');return [...svg.querySelectorAll('[data-mard]')].map(g=>[g.dataset.row,g.dataset.col,g.dataset.mard,g.querySelector('rect').getAttribute('fill')]);},bytes.toString());
   expect(result).toEqual([['0','0','H02','#ffffff'],['32','25','A2','#ddaa33'],['33','25','A10','#0c202c']]);
   await upload(page,{name:'again.svg',mimeType:'image/svg+xml',buffer:bytes});await expect(page.getByText('70 × 70 · 3 色 · 3 颗')).toBeVisible();
+});
+test('batch imports stay in the library and recency survives reloading',async({page})=>{
+  const cards=page.locator('.card-open strong');
+  const back=()=>page.getByRole('button',{name:'图纸库',exact:true}).click();
+  await upload(page,fixture('Original'));await expect(page.getByRole('heading',{name:'Original'})).toBeVisible();
+  await back();await upload(page,[fixture('Fern'),fixture('Bud')]);
+  await expect(cards).toHaveText(['Fern','Bud','Original']);
+  await page.reload();await expect(cards).toHaveText(['Fern','Bud','Original']);
+  await expect(page.locator('.last-pattern button')).toHaveText('Original');
+  await page.locator('.card-open').filter({hasText:'Bud'}).click();await back();
+  await expect(cards).toHaveText(['Bud','Fern','Original']);
+  await upload(page,[{name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg')},fixture('Rose')]);
+  await expect(cards).toHaveText(['Rose','Bud','Fern','Original']);
+  await page.reload();await expect(cards).toHaveText(['Rose','Bud','Fern','Original']);
+  await expect(page.locator('.last-pattern button')).toHaveText('Bud');
+  await page.locator('.last-pattern button').click();await back();
+  await expect(cards).toHaveText(['Bud','Rose','Fern','Original']);
+});
+test('an older library keeps its previous order after the last opened pattern',async({page})=>{
+  await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('sunflower-studio');
+    open.onsuccess=()=>{
+      const tx=open.result.transaction(['patterns','state'],'readwrite');
+      for(const id of ['A','B','C'])tx.objectStore('patterns').put({id,name:id,cols:5,rows:5,cells:Array(25).fill(null)});
+      tx.objectStore('state').put('C','last');
+      tx.oncomplete=()=>{open.result.close();resolve();};tx.onabort=()=>reject(tx.error);
+    };
+    open.onerror=()=>reject(open.error);
+  }));
+  await page.reload();await expect(page.getByRole('heading',{name:'C',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'图纸库',exact:true}).click();
+  await expect(page.locator('.card-open strong')).toHaveText(['C','A','B']);
+  await upload(page,[fixture('Fern'),fixture('Bud')]);
+  await expect(page.locator('.card-open strong')).toHaveText(['Fern','Bud','C','A','B']);
+  await page.reload();await expect(page.locator('.card-open strong')).toHaveText(['Fern','Bud','C','A','B']);
 });
 test('invalid imports preserve library and unknown codes require review',async({page})=>{
   await upload(page,fixture());await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();

@@ -16,8 +16,31 @@ async function op(stores,mode,fn) {
   });
 }
 export const list=()=>op('patterns','readonly',tx=>tx.objectStore('patterns').getAll());
-export const last=()=>op('state','readonly',tx=>tx.objectStore('state').get('last'));
-export const current=id=>op('state','readwrite',tx=>tx.objectStore('state').put(id,'last'));
+// Older libraries stored only the last opened ID under this key.
+function libraryState(value){
+  if(value && typeof value==='object')return value;
+  return {lastId:value??null,recent:value?[value]:[],stayInLibrary:false};
+}
+export const readLibrary=async()=>libraryState(await op('state','readonly',tx=>tx.objectStore('state').get('last')));
+function updateLibrary(tx,change){
+  const state=tx.objectStore('state'),read=state.get('last');
+  read.onsuccess=()=>{
+    const library=libraryState(read.result);change(library);state.put(library,'last');
+  };
+}
+function recordActivity(tx,ids,open){
+  updateLibrary(tx,library=>{
+    library.recent=[...new Set([...ids,...library.recent])];
+    library.stayInLibrary=!open;
+    if(open)library.lastId=ids[0];
+  });
+}
+export const current=id=>op('state','readwrite',tx=>recordActivity(tx,[id],true));
+export const importPatterns=(docs,open)=>op(['patterns','state'],'readwrite',tx=>{
+  const patterns=tx.objectStore('patterns');
+  for(const doc of docs)patterns.put(doc);
+  recordActivity(tx,docs.map(d=>d.id),open);
+});
 export const put=doc=>op('patterns','readwrite',tx=>tx.objectStore('patterns').put(doc));
 export async function replace(doc,previous){
   let conflict=false;
@@ -34,8 +57,10 @@ export const remove=id=>op(['patterns','state'],'readwrite',tx=>{
   tx.objectStore('patterns').delete(id);
   const state=tx.objectStore('state');
   state.delete('view:'+id);
-  const request=state.get('last');
-  request.onsuccess=()=>{if(request.result===id)state.delete('last');};
+  updateLibrary(tx,library=>{
+    library.recent=library.recent.filter(key=>key!==id);
+    if(library.lastId===id)library.lastId=null;
+  });
 });
 export const clear=()=>op(['patterns','state'],'readwrite',tx=>{tx.objectStore('patterns').clear();tx.objectStore('state').clear();});
 

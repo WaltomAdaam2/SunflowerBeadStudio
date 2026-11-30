@@ -48,15 +48,14 @@ function showSettings(){
     },'danger'),close);
   dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
 }
-async function add(doc){
-  try{await db.put(doc);}catch{notice(message('storage'));}
-  docs=[doc,...docs.filter(d=>d.id!==doc.id)];return doc;
+function showDoc(d){active=d;lastId=d.id;navigate('viewer');}
+function openDoc(d){
+  docs=[d,...docs.filter(item=>item.id!==d.id)];
+  attempt(db.current(d.id));showDoc(d);
 }
-function openDoc(d){active=d;lastId=d.id;attempt(db.current(d.id));navigate('viewer');}
 async function saveRevision(previous,doc,copy=false){
   const saved={...doc,id:copy?crypto.randomUUID():previous.id,revision:crypto.randomUUID()};
   if(copy)await db.put(saved);else await db.replace(saved,previous);
-  docs=[saved,...docs.filter(d=>d.id!==saved.id)];
   return saved;
 }
 async function imports(files){
@@ -66,9 +65,14 @@ async function imports(files){
     const doc=importSvg(await f.text(),f.name.replace(/\.svg$/i,''),(key,initial)=>{
       const labels={base:t('旧图未标明坐标起点。第一行用 0 还是 1 表示？','Legacy index origin: is the first row numbered 0 or 1?'),rows:t('请确认整块拼板的行数（包括空边）。','Confirm total board rows, including blank margins.'),cols:t('请确认整块拼板的列数（包括空边）。','Confirm total board columns, including blank margins.')};
       const value=prompt(f.name+'\n'+labels[key],initial);if(value===null)throw Error('cancelled');return value.trim();
-    });results.push(await add(doc));
+    });results.push(doc);
   }catch(e){errors.push(f.name+' · '+message(e));}
-  if(results.length)openDoc(results[0]);
+  if(results.length){
+    const single=files.length===1;
+    try{await db.importPatterns(results,single);}catch{errors.push(message('storage'));}
+    docs=[...results,...docs];
+    if(single)showDoc(results[0]);else navigate('library');
+  }
   if(errors.length)notice(errors.join('\n'));
 }
 const svgInput=el('input',{type:'file',accept:'.svg,image/svg+xml',multiple:true,hidden:true,onchange:()=>{imports([...svgInput.files]);svgInput.value='';}});
@@ -255,8 +259,10 @@ async function render(){
   }
 }
 try{
-  const [saved,id,storedViews]=await Promise.all([db.list(),db.last(),db.viewEntries()]);
-  docs=saved.map(padBoard);lastId=id;for(const [k,v] of storedViews)views.set(k,v);
-  active=docs.find(d=>d.id===lastId);if(active)route='viewer';
+  const [saved,library,storedViews]=await Promise.all([db.list(),db.readLibrary(),db.viewEntries()]);
+  const rank=new Map(library.recent.map((id,i)=>[id,i]));
+  docs=saved.map(padBoard).sort((a,b)=>(rank.get(a.id)??rank.size)-(rank.get(b.id)??rank.size));
+  lastId=library.lastId;for(const [k,v] of storedViews)views.set(k,v);
+  active=docs.find(d=>d.id===lastId);if(active&&!library.stayInLibrary)route='viewer';
 }catch{notice(message('storage'));}
 render();if(prefsFailed)notice(message('storage'));
