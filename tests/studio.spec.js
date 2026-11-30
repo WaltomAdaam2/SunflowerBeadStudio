@@ -30,6 +30,21 @@ test('first visit, language, theme and empty library',async({page})=>{
   await expect(page.getByText('Your library is empty')).toBeVisible();
   expect(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/converter-|worker-/.test(u)))).toEqual([]);
 });
+test('library icons and their labels fit phone, iPad and desktop layouts',async({page})=>{
+  await upload(page,fixture());await expect(page.getByRole('heading',{name:'Fern'})).toBeVisible();
+  await page.reload();
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const [label,name] of [['设置','gear'],['打开 SVG 图纸','folder-open'],['上次打开','clock-counter-clockwise'],['删除','trash']]){
+      const item=page.getByText(label,{exact:true});
+      const glyph=item.locator('use');
+      await expect(item).toBeInViewport();
+      await expect(glyph).toHaveAttribute('href',new RegExp('#'+name+'$'));
+      await expect.poll(()=>glyph.evaluate(use=>use.getBBox().width)).toBeGreaterThan(0);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
 test('legacy blank borders, per-pattern restore, sort, visibility and SVG round trip',async({page})=>{
   await upload(page,[fixture(),fixture('Bud','B1')]);
   await expect(page.locator('.card-open strong')).toHaveText(['Fern','Bud']);

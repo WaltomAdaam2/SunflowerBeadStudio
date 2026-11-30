@@ -34,7 +34,7 @@ function fresh(){
   const brand=button(el('span',{class:'brand'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:'',width:34,height:34}),el('span',{class:'brand-full'},t('向日葵拼豆助手','Sunflower Bead Studio')),el('span',{class:'brand-short'},route==='library'?t('向日葵拼豆助手','Sunflower Studio'):t('返回图纸库','Back to library'))),()=>navigate('library'),'brand-btn');
   top.replaceChildren(el('a',{class:'skip',href:'#main'},t('跳至主要内容','Skip to main content')),brand,
     el('nav',{'aria-label':t('主导航','Main navigation')},button(t('图纸库','Library'),()=>navigate('library'),route==='library'?'nav active':'nav')),
-    el('div',{class:'utilities'},button(settings.lang==='zh'?'English':'中文',()=>{settings.lang=settings.lang==='zh'?'en':'zh';persistSettings();render();}),button(t('设置','Settings'),showSettings)));
+    el('div',{class:'utilities'},button(settings.lang==='zh'?'English':'中文',()=>{settings.lang=settings.lang==='zh'?'en':'zh';persistSettings();render();}),button([icon('gear'),t('设置','Settings')],showSettings)));
 }
 function showSettings(){
   const dlg=el('dialog'),close=button(t('完成','Done'),()=>dlg.close(),'primary');
@@ -80,7 +80,7 @@ document.body.append(svgInput);
 function navigate(to){route=to;render();}
 function library(){
   const last=docs.find(d=>d.id===lastId);
-  const upload=button(t('打开 SVG 图纸','Open SVG patterns'),()=>svgInput.click(),'primary');
+  const upload=button([icon('folder-open'),t('打开 SVG 图纸','Open SVG patterns')],()=>svgInput.click(),'primary');
   const library=el('section',{class:'library',ondragover:e=>{e.preventDefault();library.classList.add('drag');},ondragleave:()=>library.classList.remove('drag'),ondrop:e=>{e.preventDefault();library.classList.remove('drag');imports([...e.dataTransfer.files]);}});
   library.append(el('div',{class:'library-heading'},el('h1',{},t('我的图纸','My patterns')),docs.length?upload:null));
   if(!docs.length){
@@ -88,10 +88,10 @@ function library(){
       el('h2',{},t('图纸库还是空的','Your library is empty')),
       el('p',{},t('把 SVG 拖到这里，或从设备中打开。','Drop an SVG here or open one from your device.')),upload));
   }else{
-    if(last)library.append(el('div',{class:'last-pattern'},el('span',{},t('上次打开','Last opened')),button(last.name,()=>openDoc(last),'quiet')));
+    if(last)library.append(el('div',{class:'last-pattern'},el('span',{},icon('clock-counter-clockwise'),t('上次打开','Last opened')),button(last.name,()=>openDoc(last),'quiet')));
     const list=el('div',{class:'pattern-index'});
     for(const d of docs){
-      const remove=button(t('删除','Delete'),async()=>{
+      const remove=button([icon('trash'),t('删除','Delete')],async()=>{
         if(!confirm(t('删除图纸「','Delete “')+d.name+t('」？','”?')))return;
         try{await db.remove(d.id);docs=docs.filter(x=>x!==d);views.delete(d.id);if(lastId===d.id)lastId=null;render();}catch{notice(message('storage'));}
       },'quiet danger');

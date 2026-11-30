@@ -207,6 +207,8 @@ button,select{touch-action:manipulation}.board,.calibration{user-select:none}.sw
 .reading .swatches button{flex:none;min-height:27px;padding:2px}.reading .swatch-row{gap:3px;font-size:.78rem}.reading .swatch-row span{font-size:.68rem}
 .reading .swatch-row i{height:12px;width:12px}
 .ui-icon{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.16em;flex:none;pointer-events:none}
+.library .ui-icon,.utilities .ui-icon{margin-inline-end:.35em}
+.last-pattern>span{white-space:nowrap}
 .chosen .swatch-row .ui-icon,.browse-colors .ui-icon{width:.85em;height:.85em}
 .reading:is([data-dock=top],[data-dock=bottom]) .palette-panel,.reading:is([data-dock=top],[data-dock=bottom]) .swatches{flex-direction:row}
 .reading:is([data-dock=top],[data-dock=bottom]) .swatches button{padding:2px 6px;border:0;border-right:1px solid var(--line)}
