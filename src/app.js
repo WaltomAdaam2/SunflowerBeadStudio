@@ -263,6 +263,6 @@ try{
   const rank=new Map(library.recent.map((id,i)=>[id,i]));
   docs=saved.map(padBoard).sort((a,b)=>(rank.get(a.id)??rank.size)-(rank.get(b.id)??rank.size));
   lastId=library.lastId;for(const [k,v] of storedViews)views.set(k,v);
-  active=docs.find(d=>d.id===lastId);if(active&&!library.stayInLibrary)route='viewer';
 }catch{notice(message('storage'));}
+window.addEventListener('pageshow',e=>{if(e.persisted&&route!=='library')navigate('library');});
 render();if(prefsFailed)notice(message('storage'));

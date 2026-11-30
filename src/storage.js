@@ -19,7 +19,7 @@ export const list=()=>op('patterns','readonly',tx=>tx.objectStore('patterns').ge
 // Older libraries stored only the last opened ID under this key.
 function libraryState(value){
   if(value && typeof value==='object')return value;
-  return {lastId:value??null,recent:value?[value]:[],stayInLibrary:false};
+  return {lastId:value??null,recent:value?[value]:[]};
 }
 export const readLibrary=async()=>libraryState(await op('state','readonly',tx=>tx.objectStore('state').get('last')));
 function updateLibrary(tx,change){
@@ -31,7 +31,6 @@ function updateLibrary(tx,change){
 function recordActivity(tx,ids,open){
   updateLibrary(tx,library=>{
     library.recent=[...new Set([...ids,...library.recent])];
-    library.stayInLibrary=!open;
     if(open)library.lastId=ids[0];
   });
 }

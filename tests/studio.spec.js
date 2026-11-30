@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 
 const fixture=(name='Fern',other='A2')=>({name:name+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" data-grid-rows="70" data-grid-cols="70"><title>${name}</title><g data-row="0" data-col="0" data-mard="H02"><rect fill="#ffffff"/></g><g data-row="32" data-col="25" data-mard="${other}"><rect fill="#ddaa33"/></g><g data-row="33" data-col="25" data-mard="A10"><rect style="fill:rgb(12, 32, 44)"/></g><text>H02 × 3</text></svg>`)});
 const upload=(p,files)=>p.locator('input[accept*=".svg"]').setInputFiles(files);
+const resumeLast=page=>page.locator('.last-pattern button').click();
 test.beforeEach(async({page})=>{await page.goto('./');});
 test('licensed local icons render in the mobile toolbar and editor',async({page})=>{
   await page.setViewportSize({width:390,height:820});
@@ -44,6 +45,7 @@ test('legacy blank borders, per-pattern restore, sort, visibility and SVG round 
   await page.locator('.card-open').filter({hasText:'Bud'}).click();
   await page.locator('.swatches button').filter({hasText:'B1'}).click();await page.locator('input[type=range]').fill('25');
   await page.waitForTimeout(250);await page.reload();
+  await expect(page.getByRole('heading',{name:'我的图纸'})).toBeVisible();await resumeLast(page);
   await expect(page.getByRole('heading',{name:'Bud'})).toBeVisible();await expect(page.locator('.slider output')).toHaveText('25%');
   await expect(page.locator('.swatches .chosen')).toContainText('B1');
   await page.getByRole('button',{name:'图纸库',exact:true}).click();await page.locator('.card-open').filter({hasText:'Fern'}).click();
@@ -81,8 +83,7 @@ test('an older library keeps its previous order after the last opened pattern',a
     };
     open.onerror=()=>reject(open.error);
   }));
-  await page.reload();await expect(page.getByRole('heading',{name:'C',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'图纸库',exact:true}).click();
+  await page.reload();await expect(page.locator('.last-pattern button')).toHaveText('C');
   await expect(page.locator('.card-open strong')).toHaveText(['C','A','B']);
   await upload(page,[fixture('Fern'),fixture('Bud')]);
   await expect(page.locator('.card-open strong')).toHaveText(['Fern','Bud','C','A','B']);
@@ -259,7 +260,7 @@ test('folded palette returns its space and remembers the chosen fullscreen edge'
     await expect(page.locator('.reopen-palette')).toBeHidden();await expect(page.getByLabel('色栏位置')).toHaveValue(width===390?'right':'top');
     await page.getByLabel('色栏位置').selectOption('right');await page.getByRole('button',{name:'退出全屏'}).click();
     await page.getByRole('button',{name:'展开色表'}).click();await expect(page.getByRole('button',{name:'收起'})).toBeFocused();
-    await page.reload();await expect(board).toBeVisible();
+    await page.reload();await resumeLast(page);await expect(board).toBeVisible();
   }
 });
 test('wheel pans along both axes at fit and Ctrl-wheel zooms around its pointer',async({page})=>{
@@ -352,7 +353,7 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
     await board.click({position:{x:b.width/2+(col+.5-cols/2)*s,y:b.height/2+(row+.5-rows/2)*s}});
   }
   await click('左右翻转');await expect(page.getByRole('heading',{name:/镜像$/})).toBeVisible();
-  await page.reload();await pick(0,4);await expect(page.locator('.canvas-tools output')).toContainText('H2');
+  await page.reload();await resumeLast(page);await pick(0,4);await expect(page.locator('.canvas-tools output')).toContainText('H2');
   const download=page.waitForEvent('download');await click('下载 SVG');const file=await download;
   expect(file.suggestedFilename()).toBe('角落校验 · 拼豆图纸 · 镜像.svg');
   expect(await readFile(await file.path(),'utf8')).toContain('data-row="0" data-col="4" data-mard="H2"');
@@ -365,7 +366,7 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
   await click('向上加 5 格');await click('全图向上移动 1 格');
   await click('撤销');await click('重做');await click('保存');
   await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
-  await page.reload();await pick(4,0,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
+  await page.reload();await resumeLast(page);await pick(4,0,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
   await click('编辑图纸');await pick(4,0,10);await click('删除此豆');
   page.once('dialog',d=>d.accept());await click('取消');await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
   await click('编辑图纸');await pick(4,0,10);await click('删除此豆');
@@ -381,15 +382,14 @@ test('a newer revision in another tab is preserved and a conflicting edit can be
   await page.locator('.board').focus();await page.keyboard.press('ArrowRight');
   await page.getByRole('button',{name:'目标色号 H2'}).click();await page.getByRole('button',{name:'F1',exact:true}).click();
   await page.getByRole('button',{name:'应用到此格'}).click();
-  const other=await context.newPage();await other.goto('./');await other.getByRole('button',{name:'左右翻转'}).click();
+  const other=await context.newPage();await other.goto('./');await resumeLast(other);await other.getByRole('button',{name:'左右翻转'}).click();
   await expect(other.locator('.flip-board')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'保存',exact:true}).click();
   await expect(page.locator('.edit-tools')).toContainText('其他页面已更改');
   page.once('dialog',d=>d.accept('Fern copy'));await page.getByRole('button',{name:'另存副本'}).click();
   await expect(page.getByRole('heading',{name:'Fern copy'})).toBeVisible();
   await expect(page.locator('.swatches')).toContainText('F1');await other.reload();
-  await expect(other.getByRole('heading',{name:'Fern copy'})).toBeVisible();
-  await other.getByRole('button',{name:'图纸库',exact:true}).click();
+  await expect(other.locator('.last-pattern button')).toHaveText('Fern copy');
   await other.locator('.card-open').filter({has:other.getByText('Fern',{exact:true})}).click();
   await expect(other.locator('.flip-board')).toHaveAttribute('aria-pressed','true');
   await expect(other.locator('.swatches')).not.toContainText('F1');
@@ -418,7 +418,7 @@ test('target colors require a palette choice and failed writes leave the editing
   const save=page.getByRole('button',{name:'保存',exact:true});await save.click();
   await expect(page.locator('.edit-tools')).toContainText('保存失败');
   await save.click();await expect(page.locator('.swatches')).toContainText('M15');
-  await page.reload();await expect(page.locator('.swatches')).toContainText('M15');
+  await page.reload();await resumeLast(page);await expect(page.locator('.swatches')).toContainText('M15');
 });
 
 test('empty target clears one cell or matching beads and supports undo and redo',async({page})=>{
@@ -433,7 +433,7 @@ test('empty target clears one cell or matching beads and supports undo and redo'
   await click('替换全部同色');await click('撤销');await click('重做');await click('保存');
   const savedSummary=page.getByText('70 × 70 · 1 色 · 1 颗');
   await expect(savedSummary).toBeVisible();
-  await page.reload();await expect(savedSummary).toBeVisible();
+  await page.reload();await resumeLast(page);await expect(savedSummary).toBeVisible();
   const download=page.waitForEvent('download');await click('下载 SVG');
   const svg=await readFile(await (await download).path(),'utf8');
   expect(svg.match(/data-mard="[^"]+"/g)).toEqual(['data-mard="A10"']);

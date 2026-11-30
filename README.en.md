@@ -15,7 +15,7 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 
 ## Local storage
 
-IndexedDB stores each pattern, selection, visibility, sort and viewport. Returning restores the last pattern. Language, theme, default sort and fullscreen palette position are browser preferences. Export SVGs for backup or transfer. Clearing the site data deletes the library; private browsing and quotas may limit saving.
+Opening or refreshing the site takes you to the library. Select the pattern beside **Last opened** to continue. IndexedDB stores each pattern, selection, visibility, sort and viewport. Language, theme, default sort and fullscreen palette position are browser preferences. Export SVGs for backup or transfer. Clearing the site data deletes the library; private browsing and quotas may limit saving.
 
 Site code © 2026 WaltomAdaam2 and contributors, licensed under [GPL-3.0-only](LICENSE). Pattern rights belong to their respective owners. Palette data retains its [MIT license and attribution](public/beadcolors-LICENSE.txt).
 
