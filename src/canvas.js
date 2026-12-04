@@ -1,4 +1,5 @@
 import { ink,opacity } from './model.js';
+import { paintBead } from './h1.js';
 import { el,t } from './ui.js';
 
 // Store the centre in board coordinates so a resize keeps the same work area in view.
@@ -41,10 +42,10 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
           continue;
         }
         ctx.globalAlpha=opacity(cell.code,view.selected,view.visibility);
-        ctx.fillStyle=cell.color;ctx.fillRect(px,py,size+.15,size+.15);
+        const background=paintBead(ctx,cell,px,py,size+.15);
         if(ctx.globalAlpha>0){
-          if(!inks.has(cell.color))inks.set(cell.color,ink(cell.color));
-          ctx.fillStyle=inks.get(cell.color);ctx.fillText(cell.pending?'?':cell.code,px+size/2,py+size/2,size*.94);
+          if(!inks.has(background))inks.set(background,ink(background));
+          ctx.fillStyle=inks.get(background);ctx.fillText(cell.pending?'?':cell.code,px+size/2,py+size/2,size*.94);
         }
         if(cell.pending&&size>=8){ctx.fillStyle='#96421c';ctx.fillRect(px+1,py+1,Math.min(5,size*.2),Math.min(5,size*.2));}
         ctx.globalAlpha=1;

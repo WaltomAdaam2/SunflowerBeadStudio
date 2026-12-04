@@ -1,4 +1,5 @@
 import './style.css';
+import { paintBead,isH1,h1Swatch } from './h1.js';
 import { counts,ordered,exportSvg,padBoard } from './model.js';
 import { importSvg,differences } from './svg.js';
 import * as db from './storage.js';
@@ -21,7 +22,7 @@ function remember(d){attempt(db.rememberView(d.id,{...getView(d)}));}
 function thumbnail(doc){
   if(thumbnails.has(doc))return thumbnails.get(doc);
   const c=el('canvas',{width:144,height:104,'aria-hidden':'true'}),ctx=c.getContext('2d'),s=Math.min(138/doc.cols,98/doc.rows);
-  doc.cells.forEach((v,i)=>{if(v){ctx.fillStyle=v.color;ctx.fillRect((144-s*doc.cols)/2+i%doc.cols*s,(104-s*doc.rows)/2+Math.floor(i/doc.cols)*s,s+.1,s+.1);}});
+  doc.cells.forEach((v,i)=>{if(v)paintBead(ctx,v,(144-s*doc.cols)/2+i%doc.cols*s,(104-s*doc.rows)/2+Math.floor(i/doc.cols)*s,s+.1);});
   thumbnails.set(doc,c);return c;
 }
 function meta(d){const items=summary(d);return d.cols+' × '+d.rows+' · '+items.length+t(' 色',' colors')+' · '+items.reduce((n,v)=>n+v.count,0)+t(' 颗',' beads');}
@@ -152,7 +153,7 @@ function viewer(){
     showHighlight();
     list.replaceChildren(...ordered(items,v.sort).map(item=>{
       const chosen=v.selected===item.code;
-      const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads'))),()=>choose(item.code),chosen?'chosen':'');
+      const b=button(el('span',{class:'swatch-row'},el('i',{style:{backgroundColor:item.color,backgroundImage:isH1(item.code)?h1Swatch:''}}),el('b',{},item.code),el('span',{},item.count+t(' 颗',' beads'))),()=>choose(item.code),chosen?'chosen':'');
       if(chosen)b.querySelector('b').prepend(checkmark);
       b.dataset.code=item.code;b.setAttribute('aria-pressed',String(chosen));return b;}));
   }

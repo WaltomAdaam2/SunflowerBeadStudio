@@ -141,6 +141,30 @@ test('manual board dimensions include blank margins', async({page})=>{
   await upload(page,file);await expect(page.getByText('70 × 50 · 1 色 · 1 颗')).toBeVisible();
   await page.getByRole('button',{name:'图纸库',exact:true}).click();await expect(page.locator('.card-open')).toHaveCount(1);
 });
+test('H1 has stripes on the board, palette and exported sheet and keeps its original fill on import',async({page})=>{
+  const file={name:'hatch.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="5" data-cols="5" data-base="0"><g data-row="1" data-col="1" data-mard="H01"><rect fill="#fff"/></g><g data-row="1" data-col="2" data-mard="H2"><rect fill="#fff"/></g></svg>')};
+  await upload(page,file);
+  const swatch=page.locator('.swatches [data-code="H01"] i');
+  await expect(swatch).toHaveCSS('background-image',/url\(/);
+  await expect(page.locator('.swatches [data-code="H2"] i')).toHaveCSS('background-image','none');
+  const pixels=await page.locator('.board').evaluate(async c=>{
+    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+    const w=c.clientWidth,h=c.clientHeight,s=Math.min(w-50,h-50)/5,k=c.width/w;
+    const sample=(col,row)=>Array.from(c.getContext('2d').getImageData(Math.round((w/2+(col-2.5)*s)*k),Math.round((h/2+(row-2.5)*s)*k),1,1).data).slice(0,3);
+    return [sample(1.25,1.25),sample(1.75,1.15),sample(2.25,1.25)];
+  });
+  expect(pixels[0][0]).toBeLessThan(pixels[1][0]-40);expect(pixels[1]).toEqual([205,227,235]);expect(pixels[2]).toEqual([255,255,255]);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'下载 SVG'}).click();
+  const bytes=await readFile(await (await download).path());
+  const svg=bytes.toString();expect(svg.match(/fill="url\(#h1-stripes\)"/g)).toHaveLength(2);
+  expect(svg).toMatch(/data-mard="H01"><rect [^>]+fill="#ffffff"/);
+  await upload(page,{...file,buffer:bytes});await expect(swatch).toBeVisible();
+  await expect(page.locator('.work-title small')).toContainText('2 色 · 2 颗');
+  await page.getByRole('button',{name:'编辑图纸'}).click();await page.getByRole('button',{name:'目标色号 H2'}).click();
+  const choice=page.getByRole('button',{name:'H1',exact:true});
+  await expect(choice.locator('i')).toHaveCSS('background-image',/url\(/);await choice.click();
+  await expect(page.locator('.edit-chip')).toHaveCSS('background-image',/url\(/);
+});
 test('board opacity pixels, persistent grid and theme-invariant bead colors',async({page})=>{
   const f=fixture('Pixels');f.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="10" data-cols="10" data-base="0"><g data-row="2" data-col="2" data-mard="H2"><rect fill="#ffffff"/></g><g data-row="4" data-col="4" data-mard="H7"><rect fill="#000000"/></g></svg>');
   await upload(page,f);await page.locator('.swatches button').filter({hasText:'H2'}).click();

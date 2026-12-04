@@ -1,4 +1,5 @@
 import palette from './palette.json' with { type: 'json' };
+import { isH1,h1Base,h1Pattern } from './h1.js';
 
 export { palette };
 export function canonical(value) {
@@ -64,6 +65,7 @@ export function escapeXml(text) {
   return String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
 }
 export function exportSvg(doc) {
+  const stripeOverlay=(code,x,y,size)=>isH1(code)?`<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="url(#h1-stripes)"/>`:'';
   doc=padBoard(doc);
   if (doc.cells.some(c => c && (c.pending || !canonical(c.code)))) throw Error('unresolved');
   const x = escapeXml, s = 30, pad = 36, w = doc.cols*s, h = doc.rows*s;
@@ -71,11 +73,11 @@ export function exportSvg(doc) {
   const width = Math.max(300, w+2*pad), height = h+105+Math.ceil(items.length/3)*26+(doc.author?24:0);
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-version="1" data-base="0" data-rows="${doc.rows}" data-cols="${doc.cols}" data-author="${x(doc.author||'')}">`,
     `<title>${x(doc.name)}</title><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#24251f"><text x="8" y="19">${x(doc.name)} · ${doc.cols} × ${doc.rows}</text>`,
-    `<defs><pattern id="empty" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f4f3ed"/><circle cx="3" cy="3" r=".7" fill="#b9b7a9"/></pattern></defs><g transform="translate(${pad} 54)"><rect width="${w}" height="${h}" fill="url(#empty)"/>`];
+    `<defs>${items.some(item=>isH1(item.code))?h1Pattern:''}<pattern id="empty" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f4f3ed"/><circle cx="3" cy="3" r=".7" fill="#b9b7a9"/></pattern></defs><g transform="translate(${pad} 54)"><rect width="${w}" height="${h}" fill="url(#empty)"/>`];
   doc.cells.forEach((c,i) => {
     if (!c) return;
     const row = Math.floor(i/doc.cols), col = i%doc.cols;
-    parts.push(`<g data-row="${row}" data-col="${col}" data-mard="${x(c.code)}"><rect x="${col*s}" y="${row*s}" width="30" height="30" fill="${x(c.color)}"/><text x="${(col+.5)*s}" y="${(row+.5)*s+4}" text-anchor="middle" font-size="11" fill="${ink(c.color)}">${x(c.code)}</text></g>`);
+    parts.push(`<g data-row="${row}" data-col="${col}" data-mard="${x(c.code)}"><rect x="${col*s}" y="${row*s}" width="30" height="30" fill="${x(c.color)}"/>${stripeOverlay(c.code,col*s,row*s,s)}<text x="${(col+.5)*s}" y="${(row+.5)*s+4}" text-anchor="middle" font-size="11" fill="${ink(isH1(c.code)?h1Base:c.color)}">${x(c.code)}</text></g>`);
   });
   for (const vertical of [true,false]) {
     const length = vertical ? doc.cols : doc.rows;
@@ -88,7 +90,7 @@ export function exportSvg(doc) {
   parts.push('</g>');
   items.forEach((item,i) => {
     const px = 10+(i%3)*Math.floor(width/3), py = h+76+Math.floor(i/3)*26;
-    parts.push(`<g data-legend-code="${x(item.code)}" data-count="${item.count}"><rect x="${px}" y="${py-12}" width="15" height="15" fill="${x(item.color)}" stroke="#777"/><text x="${px+21}" y="${py}">${x(item.code)} × ${item.count}</text></g>`);
+    parts.push(`<g data-legend-code="${x(item.code)}" data-count="${item.count}"><rect x="${px}" y="${py-12}" width="15" height="15" fill="${x(item.color)}" stroke="#777"/>${stripeOverlay(item.code,px,py-12,15)}<text x="${px+21}" y="${py}">${x(item.code)} × ${item.count}</text></g>`);
   });
   if (doc.author) parts.push(`<text x="10" y="${height-10}">${x(doc.author)}</text>`);
   return parts.join('')+'</g></svg>';

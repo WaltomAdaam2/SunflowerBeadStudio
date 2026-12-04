@@ -1,5 +1,6 @@
 import { editSession } from './edits.js';
 import { palette } from './model.js';
+import { h1Swatch } from './h1.js';
 import { patternCanvas } from './canvas.js';
 import { el,t,button,icon,message } from './ui.js';
 
@@ -25,9 +26,10 @@ export function mountEditor(root,source,onSave,onCancel){
       const prefix=search.value.trim().toUpperCase();
       choices.replaceChildren(...options.filter(([code])=>(code??emptyLabel).toUpperCase().startsWith(prefix)).map(([code,color])=>{
         const label=code??emptyLabel;
-        const b=button([el('i',{'aria-hidden':'true',class:code===null?'empty-chip':'',style:{backgroundColor:color}}),label],()=>{
+        const backgroundImage=code==='H1'?h1Swatch:'';
+        const b=button([el('i',{'aria-hidden':'true',class:code===null?'empty-chip':'',style:{backgroundColor:color,backgroundImage}}),label],()=>{
           targetCode=code;codeLabel.textContent=label;chip.style.backgroundColor=color;
-          chip.classList.toggle('empty-chip',code===null);dialog.close();
+          chip.style.backgroundImage=backgroundImage;chip.classList.toggle('empty-chip',code===null);dialog.close();
         });
         b.setAttribute('aria-pressed',String(code===targetCode));return b;
       }));

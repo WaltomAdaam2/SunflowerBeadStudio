@@ -8,6 +8,7 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 
 1. Select SVGs or drag them into the library. A single file opens immediately. A batch stays in the library, with the new patterns at the top in selection order. Choose one to start. Opening or importing a pattern moves it to the top, and the order survives a reload.
 2. Row and column labels start at 1. Each dimension rounds up to a multiple of five. A 51-column pattern has 55 columns, with extra empty cells at the right or bottom. Every bead code scales with its cell at every zoom level.
+   Pale blue diagonal stripes identify H1 on the board, in the palette and in exported SVGs, so you can tell it apart from white H2 beads and empty cells.
 3. Choose a code to highlight it. Other colors and labels default to **10%** visibility on new patterns. Adjust the slider from 0% to 100%, or tap the code again to clear the selection.
 4. Click a cell to inspect its row, column and code. Click it again or click a blank area outside the board to clear it. Drag or scroll with two fingers to pan in any direction. Pinch, use Ctrl+wheel or use the zoom buttons to zoom. Fit shows the whole board. With the canvas focused, use arrows to inspect cells, plus/minus to zoom or Home to fit.
 5. Hide the palette to expand the canvas. Full screen starts with the palette at the top. Dock it to any edge or hide it to leave only the Show palette button. Reopen it to select Exit, or press Escape.
