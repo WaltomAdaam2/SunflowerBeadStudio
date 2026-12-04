@@ -460,6 +460,21 @@ test('target colors require a palette choice and failed writes leave the editing
   await page.reload();await resumeLast(page);await expect(page.locator('.swatches')).toContainText('M15');
 });
 
+test('preset buttons and centering preserve the pattern through save and export',async({page})=>{
+  await page.setViewportSize({width:320,height:720});
+  const file=fixture('Layout');
+  file.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="70" data-cols="70" data-base="0"><g data-row="0" data-col="0" data-mard="H2"/><g data-row="62" data-col="5" data-mard="H7"/></svg>');
+  await upload(page,file);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('编辑图纸');await click('60 × 60');
+  await expect(page.locator('.edit-tools')).toContainText('这个尺寸放不下');
+  await expect(page.getByRole('button',{name:'撤销',exact:true})).toBeDisabled();
+  await click('110 × 110');await click('图案居中');await click('撤销');await click('重做');await click('保存');
+  await expect(page.locator('.work-title small')).toContainText('110 × 110 · 2 色 · 2 颗');
+  const ready=page.waitForEvent('download');await click('下载 SVG');const svg=await readFile(await (await ready).path(),'utf8');
+  expect(svg).toContain('data-row="23" data-col="52" data-mard="H2"');
+  expect(svg).toContain('data-row="85" data-col="57" data-mard="H7"');
+});
 test('empty target clears one cell or matching beads and supports undo and redo',async({page})=>{
   await upload(page,fixture('Empty target','H2'));
   const click=name=>page.getByRole('button',{name,exact:true}).click();

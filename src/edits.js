@@ -1,4 +1,4 @@
-import { canonical,palette,transform } from './model.js';
+import { canonical,occupiedBounds,palette,transform } from './model.js';
 
 export function reflected(doc){
   const next=transform(doc,{mirror:true}).doc;
@@ -41,7 +41,24 @@ export function editSession(source){
     if(!resize&&!current.cells.some(Boolean))return false;
     return commit(result.doc);
   }
+  function arrange(size){
+    const center=size===undefined;
+    if(!center&&size!==60&&size!==110)throw Error('size');
+    const rows=size??current.rows,cols=size??current.cols;
+    if(!center&&rows===current.rows&&cols===current.cols)return false;
+    const bounds=occupiedBounds(current);
+    let top=0,left=0;
+    if(bounds){
+      const freeRows=rows-bounds.rows,freeCols=cols-bounds.cols;
+      if(freeRows<0||freeCols<0)throw Error('presetTooSmall');
+      top=(center?Math.floor(freeRows/2):Math.min(bounds.top,freeRows))-bounds.top;
+      left=(center?Math.floor(freeCols/2):Math.min(bounds.left,freeCols))-bounds.left;
+    }
+    if(center&&!top&&!left)return false;
+    return commit(transform(current,{rows,cols,top,left}).doc);
+  }
   return {get doc(){return current;},get dirty(){return current!==source;},get canUndo(){return !!undo.length;},get canRedo(){return !!redo.length;},
+    arrange,
     recolor,shift(dx,dy,expand=false){return changeBoard(dx,dy,expand?5:0);},
     trim(dx,dy){return changeBoard(dx,dy,-5);},flip(){commit(reflected(current));},
     undo(){if(undo.length){redo.push(current);current=undo.pop();}},

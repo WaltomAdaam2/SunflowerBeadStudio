@@ -27,6 +27,26 @@ test('stable natural sorting in all four modes and opacity endpoints',()=>{
     assert.equal(opacity('A10','A2',n),n/100);
   }
 });
+test('board presets preserve the pattern and centering moves occupied bounds in one step',()=>{
+  const doc=board('Layout',120,95),bead={code:'H1',color:'#fff'},pending={pending:true,code:'?',color:'#aaa'};
+  doc.cells[90*95+90]=bead;doc.cells[94*95+91]=pending;
+  const edit=editSession(doc);
+  edit.arrange(110);assert.equal(edit.doc.cells[90*110+90],bead);
+  edit.arrange(60);assert.equal(edit.doc.cells[55*60+58],bead);assert.equal(edit.doc.cells[59*60+59],pending);
+  const resized=edit.doc;assert.equal(edit.arrange(60),false);
+  edit.arrange();assert.equal(edit.doc.cells[27*60+29],bead);assert.equal(edit.doc.cells[31*60+30],pending);
+  const centered=edit.doc;assert.equal(edit.arrange(),false);
+  edit.undo();assert.equal(edit.doc,resized);edit.redo();assert.equal(edit.doc,centered);
+  for(const end of [60,60*95]){
+    const wide=board('Too large',120,95);wide.cells[0]=bead;wide.cells[end]=pending;
+    const s=editSession(wide);s.arrange(110);s.undo();
+    assert.throws(()=>s.arrange(60),/presetTooSmall/);assert.equal(s.doc,wide);assert.equal(s.canRedo,true);
+  }
+  const exact=board('Exact',65,65);exact.cells[5*65+5]=bead;exact.cells[64*65+64]=pending;
+  const fit=editSession(exact);fit.arrange(60);assert.equal(fit.doc.cells[0],bead);assert.equal(fit.doc.cells.at(-1),pending);
+  const empty=editSession(board('Empty',5,15));assert.equal(empty.arrange(),false);empty.arrange(60);
+  assert.equal(empty.doc.cells.length,3600);assert.equal(empty.arrange(),false);
+});
 test('double mirror and centering 35 × 66 on 50 × 70',()=>{
   const doc=board('flower',66,35);
   doc.cells[0]={code:'A1',color:palette.A1};

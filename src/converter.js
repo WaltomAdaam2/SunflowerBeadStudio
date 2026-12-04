@@ -1,4 +1,4 @@
-import {board,canonical,counts,dimension,exportSvg,palette,transform} from './model.js';
+import {board,canonical,counts,dimension,exportSvg,occupiedBounds,palette,transform} from './model.js';
 import {patternCanvas} from './canvas.js';
 import {el,t,button,field,select,message,notice,saveFile} from './ui.js';
 import {differences} from './svg.js';
@@ -188,11 +188,6 @@ function review(root){
         const n=counts(doc).find(c=>c.code===k)?.count||0;return el('p',{},k+' · '+v+' → '+n+' ('+(n-v)+')');
       }),diff.length?null:el('small',{},t('数量一致，仍请逐格核对。','Counts agree. Check individual cells too.'))):null,next)));
 }
-function bounds(){
-  let top=doc.rows,left=doc.cols,bottom=-1,right=-1;
-  doc.cells.forEach((c,i)=>{if(!c)return;const r=Math.floor(i/doc.cols),x=i%doc.cols;top=Math.min(top,r);left=Math.min(left,x);bottom=Math.max(bottom,r);right=Math.max(right,x);});
-  return bottom<0?{top:0,left:0,rows:doc.rows,cols:doc.cols}:{top,left,rows:bottom-top+1,cols:right-left+1};
-}
 function exportPanel(root,onSave){
   format ||= {mode:'keep',mirror:false,rows:doc.rows,cols:doc.cols,top:0,bottom:0,left:0,right:0};
   const preview=el('div',{class:'export-preview'}),info=el('output'),inputs=el('div',{class:'numbers'});
@@ -205,7 +200,7 @@ function exportPanel(root,onSave){
         if(!['top','bottom','left','right'].every(k=>Number.isInteger(format[k])&&format[k]>=0))throw Error('size');
         rows-=format.top+format.bottom;cols-=format.left+format.right;dy=-format.top;dx=-format.left;
       }else if(format.mode==='center'){
-        const b=bounds();rows=dimension(format.rows);cols=dimension(format.cols);
+        const b=occupiedBounds(doc)??{top:0,left:0,rows:doc.rows,cols:doc.cols};rows=dimension(format.rows);cols=dimension(format.cols);
         const left=Math.floor((cols-b.cols)/2),top=Math.floor((rows-b.rows)/2);
         dx=left-(format.mirror?doc.cols-b.left-b.cols:b.left);dy=top-b.top;
         margins=t('左 / 右 / 上 / 下：','Left / right / top / bottom: ')+[left,cols-b.cols-left,top,rows-b.rows-top].join(' / ');

@@ -39,6 +39,15 @@ export function ordered(items, mode) {
 export function opacity(code, selected, visibility) {
   return selected && selected !== code ? visibility / 100 : 1;
 }
+export function occupiedBounds(doc){
+  let top=doc.rows,left=doc.cols,bottom=-1,right=-1;
+  doc.cells.forEach((cell,i)=>{
+    if(!cell)return;
+    const row=Math.floor(i/doc.cols),col=i%doc.cols;
+    top=Math.min(top,row);left=Math.min(left,col);bottom=Math.max(bottom,row);right=Math.max(right,col);
+  });
+  return bottom<0?null:{top,left,rows:bottom-top+1,cols:right-left+1};
+}
 export function transform(doc, { mirror = false, rows = doc.rows, cols = doc.cols, top = 0, left = 0 } = {}) {
   dimension(rows); dimension(cols);
   const cells = Array(rows * cols).fill(null);

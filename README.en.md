@@ -28,6 +28,8 @@ Select **Edit pattern**. Choose a color from the 221-color palette under **Targe
 
 Move the pattern one cell at a time. Add or trim five rows or columns at any edge, keeping 5–500 cells per dimension. A strip must be empty to trim it, including unresolved cells. Each trim is one undo step. Use Undo (Ctrl+Z) and Redo (Ctrl+Y) at the top left to step through the latest 32 edits. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
 
+Under **Board layout**, choose **60 × 60** or **110 × 110**. The pattern shifts only as far as needed to fit. Every bead and unresolved cell must fit before the resize takes effect. **Center pattern** balances the empty margins on the current board. An odd extra cell goes on the right or bottom. Each change takes one undo step.
+
 **Flip horizontally** beside Fit saves the reflected grid and exports it in that orientation. Text remains upright. Standardized titles switch between 正面 and 镜像. Flip again to restore the previous arrangement. Original sheet shows the imported layout for comparison.
 
 The library offers the Chinese AI instructions in [Markdown](public/ai-pattern-instructions.md) and [structured JSON](public/ai-pattern-instructions.json), alongside a [tested sample SVG](public/example-5x5.svg). Both guides cover reconstructing printed patterns and designing new patterns from photos at a specified size, with an offline palette, CSV format, Python exporter and import checks.

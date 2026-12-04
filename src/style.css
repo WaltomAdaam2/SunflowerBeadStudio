@@ -243,7 +243,10 @@ main:has(>.pattern-editor){max-width:none}
 .edit-buttons,.edit-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .edit-tools fieldset{border:0;border-top:1px solid var(--line);padding:5px 0 0;margin:0}
 .edit-arrows{grid-template-columns:repeat(4,minmax(0,1fr))}
+.board-layout{grid-column:1/-1}.board-layout>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.edit-tools .board-layout button{min-height:44px;padding-inline:4px}.board-layout button:last-child{grid-column:1/-1}
 @media(max-width:680px) and (orientation:portrait){
+  .board-layout>div{grid-template-columns:1fr 1fr auto}.board-layout button:last-child{grid-column:auto}
   .editor-title{padding:3px 6px;gap:5px}.editor-title h1{font-size:.95rem}.editor-title button{padding-inline:6px}
   .editor-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
   .edit-tools{max-height:40dvh;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px 10px;padding:6px 10px}
