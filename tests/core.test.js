@@ -71,6 +71,21 @@ test('single-cell editing preserves an occupied partial edge on rejection',()=>{
   const almost=editSession({...board('Limit',5,499),gridLeft:0,gridTop:0});
   almost.expand(1,0);assert.equal(almost.doc.cols,500);assert.throws(()=>almost.expand(1,0,true),/expandLimit/);
 });
+test('single trim checks only the outer row or column and restores the exact grid on undo',()=>{
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const doc=board('Trim',10,10);
+    const row=dy<0?1:dy>0?8:4,col=dx<0?1:dx>0?8:4;
+    doc.cells[row*10+col]={code:'?',pending:true,color:'#aaaaaa'};
+    const s=editSession(doc);
+    assert.throws(()=>s.trim(dx,dy),/trimOccupied/);
+    s.trim(dx,dy,true);
+    assert.equal(dx?s.doc.cols:s.doc.rows,9);assert.equal(edgeRemainder(s.doc,dx,dy),4);
+    const trimmed=s.doc;
+    assert.throws(()=>s.trim(dx,dy,true),/trimOccupied/);assert.equal(s.doc,trimmed);
+    s.undo();assert.equal(s.doc,doc);s.redo();assert.equal(s.doc,trimmed);
+    assert.throws(()=>editSession(board('Minimum',5,5)).trim(dx,dy,true),/trimLimit/);
+  }
+});
 test('double mirror and centering 35 × 66 on 50 × 70',()=>{
   const doc=board('flower',66,35);
   doc.cells[0]={code:'A1',color:palette.A1};

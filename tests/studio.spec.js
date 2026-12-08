@@ -481,8 +481,10 @@ test('custom edges survive save, flip, SVG import and reduced motion',async({pag
   await upload(page,fixture('Edge'));
   const click=name=>page.getByRole('button',{name,exact:true}).click();
   await click('编辑图纸');await click('52 × 52');
-  const edge=page.getByLabel('边缘',{exact:true});
-  await edge.selectOption('left');await click('添加 1 列');
+  const edges=page.getByRole('group',{name:'选择边缘'});
+  await expect(edges.getByRole('button')).toHaveCount(4);
+  await click('左侧');await expect(edges.getByRole('button',{pressed:true})).toHaveText('左侧');
+  await click('添加 1 列');
   await expect(page.locator('.board-edges output')).toHaveText('左侧已添加 1 列');
   await expect(page.locator('.board-edge-highlight')).toHaveCount(0);
   await click('补齐 3 列');await click('左右翻转');await click('保存');
@@ -493,14 +495,15 @@ test('custom edges survive save, flip, SVG import and reduced motion',async({pag
   const buffer=await readFile(await (await ready).path());
   expect(buffer.toString()).toContain('data-grid-left="1" data-grid-top="1"');
   await page.reload();await upload(page,{name:'Edges.svg',mimeType:'image/svg+xml',buffer});
-  await click('编辑图纸');await edge.selectOption('left');await click('补齐 4 列');
+  await click('编辑图纸');await click('左侧');await click('补齐 4 列');
   await expect(page.locator('.edit-caption small')).toHaveText('60 × 52');
-  await edge.selectOption('right');
+  await click('右侧');
   await page.emulateMedia({reducedMotion:'no-preference'});
   const highlight=page.waitForEvent('console',{predicate:msg=>msg.text()==='new columns highlighted'});
-  await page.evaluate(()=>document.addEventListener('animationstart',e=>{
-    if(e.animationName==='edge-added'&&e.target.getBoundingClientRect().width>0)console.log('new columns highlighted');
-  },{once:true}));
+  await page.evaluate(()=>document.addEventListener('animationstart',function added(e){
+    if(e.animationName!=='edge-added'||!e.target.getBoundingClientRect().width)return;
+    console.log('new columns highlighted');document.removeEventListener('animationstart',added);
+  }));
   await click('添加 5 列');await highlight;
   await expect(page.locator('.edit-caption small')).toHaveText('65 × 52');
 });
@@ -548,8 +551,15 @@ test.describe('editor canvas navigation',()=>{
     const history=page.getByRole('group',{name:'编辑历史'}),undo=history.getByRole('button',{name:'撤销',exact:true}),redo=history.getByRole('button',{name:'重做',exact:true});
     const bounds=await history.boundingBox();expect(bounds.x).toBeLessThan(20);expect(bounds.y).toBeLessThan(15);
     await expect(undo).toBeDisabled();
-    await page.getByLabel('边缘',{exact:true}).selectOption('left');await click('添加 5 列');await page.getByLabel('边缘',{exact:true}).selectOption('right');await click('删除 5 空列');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
-    await page.getByLabel('边缘',{exact:true}).selectOption('left');await click('删除 5 空列');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
+    await click('左侧');await click('添加 5 列');await click('右侧');await click('按组删 5 列');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
+    await click('删除 1 列');await expect(page.locator('.editor-title small')).toHaveText('9 × 5');
+    await click('删除 1 列');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
+    await click('撤销');
+    await click('左侧');await click('删除 1 列');await expect(page.locator('.editor-title small')).toHaveText('9 × 5');
+    await click('撤销');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
+    await click('重做');await expect(page.locator('.editor-title small')).toHaveText('9 × 5');
+    await click('撤销');
+    await click('按组删 5 列');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
     await page.keyboard.press('Control+z');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
     await expect(redo).toBeEnabled();await page.keyboard.press('Control+y');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
   });

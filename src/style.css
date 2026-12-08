@@ -248,11 +248,20 @@ main:has(>.pattern-editor){max-width:none}
 @keyframes edge-added{from{opacity:.56}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.board-edge-highlight{display:none}}
 .board-edges{grid-column:1/-1;min-width:0}
-.edge-picker{display:flex;align-items:center;gap:10px;color:var(--muted)}
-.board-edges select{flex:1;min-width:0;min-height:44px}
+.edge-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.edit-tools .edge-picker button{display:grid;place-content:center;justify-items:center;min-height:44px;padding:3px 0;line-height:1.2}
+.edge-picker button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.edge-note{display:block;margin-top:4px;color:var(--muted)}
+.board-edge-highlight.trimmed{background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  .edge-picker button[aria-pressed=true] .ui-icon{animation:edge-choice 160ms ease-out}
+  dialog[open]{animation:dialog-open 180ms ease-out}
+  @keyframes edge-choice{from{transform:scale(.8)}to{transform:scale(1)}}
+  @keyframes dialog-open{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
 .edge-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
 .edit-tools .edge-actions button{min-height:44px;padding:4px;white-space:normal}
-.edge-actions button:first-child{grid-column:1/-1;background:var(--selected);font-weight:600}
+.edge-actions button:nth-child(odd){background:var(--selected)}
 .board-edges output:not(:empty){display:block;margin-top:5px}
 .board-layout{grid-column:1/-1}.board-layout>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .edit-tools .board-layout button{min-height:44px;padding-inline:4px}.board-layout button:last-child{grid-column:1/-1}

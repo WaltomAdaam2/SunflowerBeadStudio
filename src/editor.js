@@ -18,6 +18,7 @@ export function mountEditor(root,source,onSave,onCancel){
   browse.setAttribute('aria-labelledby','edit-target-label edit-code');
   function openColors(){
     const dialog=el('dialog',{class:'edit-colors','aria-labelledby':'palette-heading'});
+    function close(){dialog.close();dialog.remove();browse.focus();}
     const search=el('input',{type:'search',placeholder:t('搜索色号','Search by code'),'aria-label':t('搜索色号','Search by code')});
     const choices=el('div',{class:'edit-color-grid'});
     const options=[[null,'transparent'],...Object.entries(palette)];
@@ -29,15 +30,15 @@ export function mountEditor(root,source,onSave,onCancel){
         const backgroundImage=code==='H1'?h1Swatch:'';
         const b=button([el('i',{'aria-hidden':'true',class:code===null?'empty-chip':'',style:{backgroundColor:color,backgroundImage}}),label],()=>{
           targetCode=code;codeLabel.textContent=label;chip.style.backgroundColor=color;
-          chip.style.backgroundImage=backgroundImage;chip.classList.toggle('empty-chip',code===null);dialog.close();
+          chip.style.backgroundImage=backgroundImage;chip.classList.toggle('empty-chip',code===null);close();
         });
         b.setAttribute('aria-pressed',String(code===targetCode));return b;
       }));
     }
     search.oninput=filter;filter();
-    dialog.append(el('div',{class:'edit-colors-head'},el('h2',{id:'palette-heading'},t('选择色号','Choose a color')),button(t('关闭','Close'),()=>dialog.close())),search,choices);
-    dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dialog.close();}};
-    dialog.onclose=()=>{dialog.remove();browse.focus();};shell.append(dialog);dialog.showModal();
+    dialog.append(el('div',{class:'edit-colors-head'},el('h2',{id:'palette-heading'},t('选择色号','Choose a color')),button(t('关闭','Close'),close)),search,choices);
+    dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+    dialog.oncancel=e=>{e.preventDefault();close();};shell.append(dialog);dialog.showModal();
   }
   function paint(all){
     session.recolor(index,targetCode,all);update();
@@ -56,6 +57,12 @@ export function mountEditor(root,source,onSave,onCancel){
     if(forward?!session.canRedo:!session.canUndo)return;
     if(forward)session.redo();else session.undo();
     index=-1;board.mark(-1);update();
+    status.textContent=forward?t('已重做','Edit restored'):t('已撤销','Edit undone');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const glyph=(forward?redo:undo).querySelector('svg');
+      glyph.getAnimations().forEach(a=>a.cancel());
+      glyph.animate([{transform:'rotate('+(forward?-18:18)+'deg)'},{transform:'rotate(0)'}],{duration:180,easing:'ease-out'});
+    }
   }
   function changeLayout(change){
     try{
@@ -72,28 +79,36 @@ export function mountEditor(root,source,onSave,onCancel){
     }));
   }
   const edges=[
-    ['top',0,-1,t('上方','Top')],['bottom',0,1,t('下方','Bottom')],
+    ['up',0,-1,t('上方','Top')],['down',0,1,t('下方','Bottom')],
     ['left',-1,0,t('左侧','Left')],['right',1,0,t('右侧','Right')]
   ];
-  const side=el('select',{id:'edit-edge',onchange:()=>{updateEdgeLabels();status.textContent='';}},
-    edges.map(([key,,,name])=>el('option',{value:key},name)));
-  const addGroup=button('',()=>resizeEdge('group'));
-  const addOne=button('',()=>resizeEdge('one'));
-  const trim=button('',()=>resizeEdge('trim'));
+  let selectedEdge=edges[0];
+  const edgePicker=el('div',{class:'edge-picker',role:'group','aria-label':t('选择边缘','Choose an edge')},
+    edges.map(edge=>{
+      const b=button([icon('arrow-'+edge[0]),edge[3]],()=>{
+        selectedEdge=edge;
+        for(const item of edgePicker.children)item.setAttribute('aria-pressed',String(item===b));
+        updateEdgeLabels();status.textContent='';
+      });
+      b.setAttribute('aria-pressed',String(edge===selectedEdge));return b;
+    }));
+  const addGroup=button('',()=>resizeEdge(true,false)),addOne=button('',()=>resizeEdge(true,true));
+  const trimGroup=button('',()=>resizeEdge(false,false)),trimOne=button('',()=>resizeEdge(false,true));
   function updateEdgeLabels(){
-    const [,dx,dy]=edges[side.selectedIndex],partial=edgeRemainder(session.doc,dx,dy);
+    const [,dx,dy]=selectedEdge,partial=edgeRemainder(session.doc,dx,dy);
     const unit=dx?'列':'行',english=dx?'column':'row';
     const amount=n=>t(n+' '+unit,n+' '+english+(n===1?'':'s'));
     addGroup.textContent=(partial?t('补齐 ','Complete group +'):t('添加 ','Add '))+amount(5-partial);
     addOne.textContent=t('添加 ','Add ')+amount(1);
     const n=partial||5;
-    trim.textContent=t('删除 '+n+' 空'+unit,'Remove '+n+' empty '+english+(n===1?'':'s'));
+    trimGroup.textContent=t('按组删 '+n+' '+unit,'Trim group −'+n);
+    trimOne.textContent=t('删除 ','Remove ')+amount(1);
   }
-  function resizeEdge(action){
-    const [,dx,dy,name]=edges[side.selectedIndex],before=dx?display.cols:display.rows;
-    if(!changeLayout(()=>action==='trim'?session.trim(dx,dy):session.expand(dx,dy,action==='one')))return;
+  function resizeEdge(add,single){
+    const [,dx,dy,name]=selectedEdge,before=dx?display.cols:display.rows;
+    if(!changeLayout(()=>add?session.expand(dx,dy,single):session.trim(dx,dy,single)))return;
     const diff=(dx?display.cols:display.rows)-before,n=Math.abs(diff);
-    if(diff>0)board.flashEdge(dx,dy,n);
+    board.flashEdge(dx,dy,diff);
     status.textContent=t(name+'已'+(diff>0?'添加':'删除')+' '+n+' '+(dx?'列':'行'),
       name+' · '+(diff>0?'Added ':'Removed ')+n+' '+(dx?'column':'row')+(n===1?'':'s'));
   }
@@ -137,8 +152,8 @@ export function mountEditor(root,source,onSave,onCancel){
     el('div',{class:'edit-buttons'},apply,replace,erase),
     el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),moveArrows()),
     el('fieldset',{class:'board-edges'},el('legend',{},t('调整行列','Adjust rows and columns')),
-      el('div',{class:'edge-picker'},el('label',{for:'edit-edge'},t('边缘','Edge')),side),
-      el('div',{class:'edge-actions'},addGroup,addOne,trim),status),
+      edgePicker,el('div',{class:'edge-actions'},addGroup,trimGroup,addOne,trimOne),
+      el('small',{class:'edge-note'},t('只能删除空边。','Only empty edges can be removed.')),status),
     el('fieldset',{class:'board-layout'},el('legend',{},t('拼板布局','Board layout')),
       el('div',{},[52,104].map(side=>button(side+' × '+side,()=>changeLayout(()=>session.arrange(side)))),
         button(t('图案居中','Center pattern'),()=>changeLayout(()=>session.arrange())))));

@@ -68,7 +68,7 @@ export function editSession(source){
     arrange,
     recolor,shift(dx,dy){return changeBoard(dx,dy,0);},
     expand(dx,dy,single=false){return changeBoard(dx,dy,single?1:5-edgeRemainder(current,dx,dy));},
-    trim(dx,dy){return changeBoard(dx,dy,-(edgeRemainder(current,dx,dy)||5));},flip(){commit(reflected(current));},
+    trim(dx,dy,single=false){return changeBoard(dx,dy,single?-1:-(edgeRemainder(current,dx,dy)||5));},flip(){commit(reflected(current));},
     undo(){if(undo.length){redo.push(current);current=undo.pop();}},
     redo(){if(redo.length){undo.push(current);current=redo.pop();}}
   };

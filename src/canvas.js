@@ -69,12 +69,14 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   }
   function refresh(){if(!frame) frame=requestAnimationFrame(draw);}
   function clearHighlight(){highlight?.remove();highlight=null;}
-  function flashEdge(dx,dy,count){
+  function flashEdge(dx,dy,change){
     clearHighlight();
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     updateLayout(canvas.clientWidth,canvas.clientHeight);
     const {x,y,size}=layout;
-    highlight=el('div',{'aria-hidden':'true',class:'board-edge-highlight',style:{
+    // After a trim mark the new boundary, keeping the surviving cells visible.
+    const count=change>0?change:Math.min(1,3/size);
+    highlight=el('div',{'aria-hidden':'true',class:'board-edge-highlight'+(change<0?' trimmed':''),style:{
       left:(x+(dx>0?doc.cols-count:0)*size)+'px',top:(y+(dy>0?doc.rows-count:0)*size)+'px',
       width:(size*(dx?count:doc.cols))+'px',height:(size*(dy?count:doc.rows))+'px'
     }});
