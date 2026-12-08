@@ -1,4 +1,4 @@
-import { ink,opacity } from './model.js';
+import { groupLine,ink,opacity } from './model.js';
 import { paintBead } from './h1.js';
 import { el,t } from './ui.js';
 
@@ -6,7 +6,7 @@ import { el,t } from './ui.js';
 export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
   const canvas=el('canvas',{class:'board',tabindex:'0','aria-label':t('拼板，方向键选格，加减键缩放','Bead board. Arrow keys select a cell. Plus and minus zoom.')});
   const ctx=canvas.getContext('2d');
-  let frame=0,layout,selected=-1;
+  let frame=0,layout,selected=-1,highlight;
   const pointers=new Map(),inks=new Map();
   let moved=false,start;
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -55,7 +55,8 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
       const first=vertical?c0:r0,last=vertical?c1:r1;
       for(let n=first;n<=last;n++){
         const p=(Math.round(((vertical?x:y)+size*n)*dpr)+.5)/dpr;
-        ctx.strokeStyle=n%5?'#78786969':'#d8a322';ctx.lineWidth=n%5?.6:1.45;
+        const major=groupLine(doc,vertical,n);
+        ctx.strokeStyle=major?'#d8a322':'#78786969';ctx.lineWidth=major?1.45:.6;
         ctx.beginPath();ctx.moveTo(vertical?p:x,vertical?y:p);ctx.lineTo(vertical?p:x+doc.cols*size,vertical?y+doc.rows*size:p);ctx.stroke();
       }
     }
@@ -67,7 +68,19 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
     for(let r=r0;r<r1;r++) ctx.fillText(String(r+1),gutterX+pad/2,y+(r+.5)*size);
   }
   function refresh(){if(!frame) frame=requestAnimationFrame(draw);}
-  function viewChanged(){if(layout)updateLayout(layout.W,layout.H);refresh();onMove?.();}
+  function clearHighlight(){highlight?.remove();highlight=null;}
+  function flashEdge(dx,dy,count){
+    clearHighlight();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    updateLayout(canvas.clientWidth,canvas.clientHeight);
+    const {x,y,size}=layout;
+    highlight=el('div',{'aria-hidden':'true',class:'board-edge-highlight',style:{
+      left:(x+(dx>0?doc.cols-count:0)*size)+'px',top:(y+(dy>0?doc.rows-count:0)*size)+'px',
+      width:(size*(dx?count:doc.cols))+'px',height:(size*(dy?count:doc.rows))+'px'
+    }});
+    highlight.addEventListener('animationend',clearHighlight,{once:true});canvas.after(highlight);
+  }
+  function viewChanged(){clearHighlight();if(layout)updateLayout(layout.W,layout.H);refresh();onMove?.();}
   function fit(){Object.assign(view,{zoom:1,cx:doc.cols/2,cy:doc.rows/2});viewChanged();}
   function zoom(factor,px=layout.W/2,py=layout.H/2){
     const {x,y,size,W,H}=layout;
@@ -134,8 +147,8 @@ export function patternCanvas(doc,view,onPick,onMove,source=null,onClear) {
     if(delta){e.preventDefault();selected=clamp(selected<0?0:selected+delta,0,doc.cells.length-1);focus(selected);onPick?.(selected,true);}
   };
   function focus(i){selected=i;view.cx=i%doc.cols+.5;view.cy=Math.floor(i/doc.cols)+.5;refresh();}
-  const ro=new ResizeObserver(refresh);
+  const ro=new ResizeObserver(()=>{clearHighlight();refresh();});
   ro.observe(canvas);
-  return {canvas,refresh,fit,zoom,focus,clearPick,
-    mark(i){selected=i;refresh();},destroy(){ro.disconnect();cancelAnimationFrame(frame);}};
+  return {canvas,refresh,fit,zoom,focus,clearPick,flashEdge,clearHighlight,
+    mark(i){selected=i;refresh();},destroy(){clearHighlight();ro.disconnect();cancelAnimationFrame(frame);}};
 }

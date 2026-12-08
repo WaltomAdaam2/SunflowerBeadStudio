@@ -66,6 +66,11 @@ export function importSvg(xml, name, ask) {
   if(!rows) rows=Number(ask('rows',String(Math.max(1,max[0]+1-base))));
   if(!cols) cols=Number(ask('cols',String(Math.max(1,max[1]+1-base))));
   const doc=board(svg.querySelector('title')?.textContent.trim()||name,dimension(rows),dimension(cols));
+  const left=svg.getAttribute('data-grid-left'),top=svg.getAttribute('data-grid-top');
+  if(left!==null||top!==null){
+    if(!/^[0-4]$/.test(left)||!/^[0-4]$/.test(top)||cols<5||rows<5)throw Error('size');
+    Object.assign(doc,{gridLeft:Number(left),gridTop:Number(top)});
+  }
   doc.author=svg.getAttribute('data-author')||([...svg.querySelectorAll('text')].map(n=>/(?:原图署名|作者)\s*[:：]\s*(.+)$/.exec(n.textContent)?.[1]).find(Boolean)??'');
   groups.forEach((g,i)=>{
     const [r,c]=positions[i].map(n=>n-Number(base));

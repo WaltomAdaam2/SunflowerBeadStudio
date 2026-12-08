@@ -1,4 +1,4 @@
-import { canonical,occupiedBounds,palette,transform } from './model.js';
+import { canonical,edgeRemainder,occupiedBounds,palette,transform } from './model.js';
 
 export function reflected(doc){
   const next=transform(doc,{mirror:true}).doc;
@@ -38,14 +38,19 @@ export function editSession(source){
     if(cols>500||rows>500)throw Error('expandLimit');
     const result=transform(current,{cols,rows,left:resize?Math.max(-dx,0)*resize:dx,top:resize?Math.max(-dy,0)*resize:dy});
     if(result.lost)throw Error(resize<0?'trimOccupied':'moveEdge');
+    if(resize&&(current.gridLeft!=null||resize%5)){
+      result.doc.gridLeft=((current.gridLeft??0)+(dx<0?resize:0)+5)%5;
+      result.doc.gridTop=((current.gridTop??0)+(dy<0?resize:0)+5)%5;
+    }
     if(!resize&&!current.cells.some(Boolean))return false;
     return commit(result.doc);
   }
   function arrange(size){
     const center=size===undefined;
-    if(!center&&size!==60&&size!==110)throw Error('size');
+    if(!center&&size!==52&&size!==104)throw Error('size');
     const rows=size??current.rows,cols=size??current.cols;
-    if(!center&&rows===current.rows&&cols===current.cols)return false;
+    const margin=size/52;
+    if(!center&&rows===current.rows&&cols===current.cols&&current.gridLeft===margin&&current.gridTop===margin)return false;
     const bounds=occupiedBounds(current);
     let top=0,left=0;
     if(bounds){
@@ -55,12 +60,15 @@ export function editSession(source){
       left=(center?Math.floor(freeCols/2):Math.min(bounds.left,freeCols))-bounds.left;
     }
     if(center&&!top&&!left)return false;
-    return commit(transform(current,{rows,cols,top,left}).doc);
+    const next=transform(current,{rows,cols,top,left}).doc;
+    if(!center)Object.assign(next,{gridLeft:margin,gridTop:margin});
+    return commit(next);
   }
   return {get doc(){return current;},get dirty(){return current!==source;},get canUndo(){return !!undo.length;},get canRedo(){return !!redo.length;},
     arrange,
-    recolor,shift(dx,dy,expand=false){return changeBoard(dx,dy,expand?5:0);},
-    trim(dx,dy){return changeBoard(dx,dy,-5);},flip(){commit(reflected(current));},
+    recolor,shift(dx,dy){return changeBoard(dx,dy,0);},
+    expand(dx,dy,single=false){return changeBoard(dx,dy,single?1:5-edgeRemainder(current,dx,dy));},
+    trim(dx,dy){return changeBoard(dx,dy,-(edgeRemainder(current,dx,dy)||5));},flip(){commit(reflected(current));},
     undo(){if(undo.length){redo.push(current);current=undo.pop();}},
     redo(){if(redo.length){undo.push(current);current=redo.pop();}}
   };

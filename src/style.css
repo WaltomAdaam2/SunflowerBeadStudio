@@ -243,6 +243,17 @@ main:has(>.pattern-editor){max-width:none}
 .edit-buttons,.edit-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .edit-tools fieldset{border:0;border-top:1px solid var(--line);padding:5px 0 0;margin:0}
 .edit-arrows{grid-template-columns:repeat(4,minmax(0,1fr))}
+.editor-body .drawing{position:relative}
+.board-edge-highlight{position:absolute;pointer-events:none;background:#efb62e;animation:edge-added 380ms ease-out both}
+@keyframes edge-added{from{opacity:.56}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.board-edge-highlight{display:none}}
+.board-edges{grid-column:1/-1;min-width:0}
+.edge-picker{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.board-edges select{flex:1;min-width:0;min-height:44px}
+.edge-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.edit-tools .edge-actions button{min-height:44px;padding:4px;white-space:normal}
+.edge-actions button:first-child{grid-column:1/-1;background:var(--selected);font-weight:600}
+.board-edges output:not(:empty){display:block;margin-top:5px}
 .board-layout{grid-column:1/-1}.board-layout>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .edit-tools .board-layout button{min-height:44px;padding-inline:4px}.board-layout button:last-child{grid-column:1/-1}
 @media(max-width:680px) and (orientation:portrait){

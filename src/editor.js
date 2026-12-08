@@ -1,5 +1,5 @@
 import { editSession } from './edits.js';
-import { palette } from './model.js';
+import { edgeRemainder,palette } from './model.js';
 import { h1Swatch } from './h1.js';
 import { patternCanvas } from './canvas.js';
 import { el,t,button,icon,message } from './ui.js';
@@ -59,17 +59,43 @@ export function mountEditor(root,source,onSave,onCancel){
   }
   function changeLayout(change){
     try{
-      if(change()){index=-1;board.mark(-1);}
-      update();
+      const changed=change();
+      if(changed){index=-1;board.mark(-1);}
+      update();return changed;
     }catch(e){status.textContent=message(e);}
   }
-  function arrows(operation){
+  function moveArrows(){
     return el('div',{class:'edit-arrows'},[[-1,0,'arrow-left',t('左','left')],[0,-1,'arrow-up',t('上','up')],[0,1,'arrow-down',t('下','down')],[1,0,'arrow-right',t('右','right')]].map(([dx,dy,arrow,side])=>{
-      const b=button(icon(arrow),()=>changeLayout(()=>operation==='trim'?session.trim(dx,dy):session.shift(dx,dy,operation==='expand')));
-      if(operation==='trim')b.title=t('从'+side+'侧删除 5 格','Trim 5 from '+(dy<0?'top':dy>0?'bottom':side));
-      else b.title=operation==='expand'?t('向','Expand ')+side+t('加 5 格',' by 5'):t('全图向','Move board ')+side+t('移动 1 格',' by 1');
+      const b=button(icon(arrow),()=>changeLayout(()=>session.shift(dx,dy)));
+      b.title=t('全图向','Move board ')+side+t('移动 1 格',' by 1');
       b.setAttribute('aria-label',b.title);return b;
     }));
+  }
+  const edges=[
+    ['top',0,-1,t('上方','Top')],['bottom',0,1,t('下方','Bottom')],
+    ['left',-1,0,t('左侧','Left')],['right',1,0,t('右侧','Right')]
+  ];
+  const side=el('select',{id:'edit-edge',onchange:()=>{updateEdgeLabels();status.textContent='';}},
+    edges.map(([key,,,name])=>el('option',{value:key},name)));
+  const addGroup=button('',()=>resizeEdge('group'));
+  const addOne=button('',()=>resizeEdge('one'));
+  const trim=button('',()=>resizeEdge('trim'));
+  function updateEdgeLabels(){
+    const [,dx,dy]=edges[side.selectedIndex],partial=edgeRemainder(session.doc,dx,dy);
+    const unit=dx?'列':'行',english=dx?'column':'row';
+    const amount=n=>t(n+' '+unit,n+' '+english+(n===1?'':'s'));
+    addGroup.textContent=(partial?t('补齐 ','Complete group +'):t('添加 ','Add '))+amount(5-partial);
+    addOne.textContent=t('添加 ','Add ')+amount(1);
+    const n=partial||5;
+    trim.textContent=t('删除 '+n+' 空'+unit,'Remove '+n+' empty '+english+(n===1?'':'s'));
+  }
+  function resizeEdge(action){
+    const [,dx,dy,name]=edges[side.selectedIndex],before=dx?display.cols:display.rows;
+    if(!changeLayout(()=>action==='trim'?session.trim(dx,dy):session.expand(dx,dy,action==='one')))return;
+    const diff=(dx?display.cols:display.rows)-before,n=Math.abs(diff);
+    if(diff>0)board.flashEdge(dx,dy,n);
+    status.textContent=t(name+'已'+(diff>0?'添加':'删除')+' '+n+' '+(dx?'列':'行'),
+      name+' · '+(diff>0?'Added ':'Removed ')+n+' '+(dx?'column':'row')+(n===1?'':'s'));
   }
   const label=el('h1'),size=el('small');
   const save=button(t('保存','Save'),()=>finish(false),'primary');
@@ -96,24 +122,26 @@ export function mountEditor(root,source,onSave,onCancel){
   }
   function update(){
     const resized=display.rows!==session.doc.rows||display.cols!==session.doc.cols;
+    board.clearHighlight();display.gridLeft=session.doc.gridLeft;display.gridTop=session.doc.gridTop;
     Object.assign(display,session.doc);if(resized)board.fit();else board.refresh();
     const cell=display.cells[index];
     label.textContent=display.name;size.textContent=display.cols+' × '+display.rows;
     detail.textContent=index<0?t('点选格子，拖动画布','Tap a cell to select it. Drag to pan.'):coords(index)+' · '+(cell?.code||t('空格','Empty'));
     apply.disabled=index<0;replace.disabled=erase.disabled=!cell;
     undo.disabled=!session.canUndo;redo.disabled=!session.canRedo;save.disabled=!session.dirty;
-    status.textContent='';
+    updateEdgeLabels();status.textContent='';
   }
   const tools=el('aside',{class:'edit-tools','aria-label':t('编辑工具','Editing tools')},
     el('h2',{},t('编辑图纸','Edit pattern')),detail,
     el('div',{},el('label',{id:'edit-target-label',for:'edit-target'},t('目标色号','Target code')),browse),
     el('div',{class:'edit-buttons'},apply,replace,erase),
-    el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),arrows('move')),
-    el('fieldset',{},el('legend',{},t('扩展拼板 · 5 格','Expand board · 5 cells')),arrows('expand')),
-    el('fieldset',{},el('legend',{},t('删除空边 · 5 格','Trim empty edge · 5 cells')),arrows('trim')),
+    el('fieldset',{},el('legend',{},t('移动全图 · 1 格','Move board · 1 cell')),moveArrows()),
+    el('fieldset',{class:'board-edges'},el('legend',{},t('调整行列','Adjust rows and columns')),
+      el('div',{class:'edge-picker'},el('label',{for:'edit-edge'},t('边缘','Edge')),side),
+      el('div',{class:'edge-actions'},addGroup,addOne,trim),status),
     el('fieldset',{class:'board-layout'},el('legend',{},t('拼板布局','Board layout')),
-      el('div',{},[60,110].map(side=>button(side+' × '+side,()=>changeLayout(()=>session.arrange(side)))),
-        button(t('图案居中','Center pattern'),()=>changeLayout(()=>session.arrange())))),status);
+      el('div',{},[52,104].map(side=>button(side+' × '+side,()=>changeLayout(()=>session.arrange(side)))),
+        button(t('图案居中','Center pattern'),()=>changeLayout(()=>session.arrange())))));
   const flip=button(t('左右翻转','Flip horizontally'),()=>{session.flip();index=-1;board.mark(-1);update();});
   const historyButtons=el('div',{class:'edit-history',role:'group','aria-label':t('编辑历史','Edit history')},undo,redo);
   const caption=el('div',{class:'edit-caption'},label,size);

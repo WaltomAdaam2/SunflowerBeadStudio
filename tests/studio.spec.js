@@ -402,7 +402,7 @@ test('flip and edit a saved pattern, cancel a change, save a copy and export',as
   await click('应用到此格');
   await pick(4,3);await expect(page.locator('.edit-tools>output').first()).toContainText('H7');
   await click('全图向上移动 1 格');await expect(page.locator('.edit-tools')).toContainText('边缘有豆子');
-  await click('向上加 5 格');await click('全图向上移动 1 格');
+  await click('添加 5 行');await click('全图向上移动 1 格');
   await click('撤销');await click('重做');await click('保存');
   await expect(page.getByText('5 × 10 · 2 色 · 2 颗')).toBeVisible();
   await page.reload();await resumeLast(page);await pick(4,0,10);await expect(page.locator('.canvas-tools output')).toContainText('B1');
@@ -466,14 +466,42 @@ test('preset buttons and centering preserve the pattern through save and export'
   file.buffer=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" data-rows="70" data-cols="70" data-base="0"><g data-row="0" data-col="0" data-mard="H2"/><g data-row="62" data-col="5" data-mard="H7"/></svg>');
   await upload(page,file);
   const click=name=>page.getByRole('button',{name,exact:true}).click();
-  await click('编辑图纸');await click('60 × 60');
+  await click('编辑图纸');await click('52 × 52');
   await expect(page.locator('.edit-tools')).toContainText('这个尺寸放不下');
   await expect(page.getByRole('button',{name:'撤销',exact:true})).toBeDisabled();
-  await click('110 × 110');await click('图案居中');await click('撤销');await click('重做');await click('保存');
-  await expect(page.locator('.work-title small')).toContainText('110 × 110 · 2 色 · 2 颗');
+  await click('104 × 104');await click('图案居中');await click('撤销');await click('重做');await click('保存');
+  await expect(page.locator('.work-title small')).toContainText('104 × 104 · 2 色 · 2 颗');
   const ready=page.waitForEvent('download');await click('下载 SVG');const svg=await readFile(await (await ready).path(),'utf8');
-  expect(svg).toContain('data-row="23" data-col="52" data-mard="H2"');
-  expect(svg).toContain('data-row="85" data-col="57" data-mard="H7"');
+  expect(svg).toContain('data-row="20" data-col="49" data-mard="H2"');
+  expect(svg).toContain('data-row="82" data-col="54" data-mard="H7"');
+});
+test('custom edges survive save, flip, SVG import and reduced motion',async({page})=>{
+  await page.setViewportSize({width:768,height:1024});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await upload(page,fixture('Edge'));
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('编辑图纸');await click('52 × 52');
+  const edge=page.getByLabel('边缘',{exact:true});
+  await edge.selectOption('left');await click('添加 1 列');
+  await expect(page.locator('.board-edges output')).toHaveText('左侧已添加 1 列');
+  await expect(page.locator('.board-edge-highlight')).toHaveCount(0);
+  await click('补齐 3 列');await click('左右翻转');await click('保存');
+  await page.reload();await resumeLast(page);
+  await expect(page.locator('.work-title small')).toContainText('56 × 52');
+  const ready=page.waitForEvent('download');await click('下载 SVG');
+  const buffer=await readFile(await (await ready).path());
+  expect(buffer.toString()).toContain('data-grid-left="1" data-grid-top="1"');
+  await page.reload();await upload(page,{name:'Edges.svg',mimeType:'image/svg+xml',buffer});
+  await click('编辑图纸');await edge.selectOption('left');await click('补齐 4 列');
+  await expect(page.locator('.edit-caption small')).toHaveText('60 × 52');
+  await edge.selectOption('right');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const highlight=page.waitForEvent('console',{predicate:msg=>msg.text()==='new columns highlighted'});
+  await page.evaluate(()=>document.addEventListener('animationstart',e=>{
+    if(e.animationName==='edge-added'&&e.target.getBoundingClientRect().width>0)console.log('new columns highlighted');
+  },{once:true}));
+  await click('添加 5 列');await highlight;
+  await expect(page.locator('.edit-caption small')).toHaveText('65 × 52');
 });
 test('empty target clears one cell or matching beads and supports undo and redo',async({page})=>{
   await upload(page,fixture('Empty target','H2'));
@@ -519,8 +547,8 @@ test.describe('editor canvas navigation',()=>{
     const history=page.getByRole('group',{name:'编辑历史'}),undo=history.getByRole('button',{name:'撤销',exact:true}),redo=history.getByRole('button',{name:'重做',exact:true});
     const bounds=await history.boundingBox();expect(bounds.x).toBeLessThan(20);expect(bounds.y).toBeLessThan(15);
     await expect(undo).toBeDisabled();
-    await click('向左加 5 格');await click('从右侧删除 5 格');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
-    await click('从左侧删除 5 格');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
+    await page.getByLabel('边缘',{exact:true}).selectOption('left');await click('添加 5 列');await page.getByLabel('边缘',{exact:true}).selectOption('right');await click('删除 5 空列');await expect(page.locator('.edit-tools')).toContainText('先移走或删除');
+    await page.getByLabel('边缘',{exact:true}).selectOption('left');await click('删除 5 空列');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
     await page.keyboard.press('Control+z');await expect(page.locator('.editor-title small')).toHaveText('10 × 5');
     await expect(redo).toBeEnabled();await page.keyboard.press('Control+y');await expect(page.locator('.editor-title small')).toHaveText('5 × 5');
   });

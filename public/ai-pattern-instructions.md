@@ -59,7 +59,7 @@ row,col,state,code,hex,raw,note
 0,2,pending,,#c9beb2,P1,原图套外编号
 ```
 
-在行列表上完成镜像与排版，再生成 SVG。水平镜像只变列号：`newCol = originalCols - 1 - oldCol`。先按**原图宽度**镜像，再放入目标板，格内文字正向。居中时 `top=(targetRows-sourceRows)//2`、`left=(targetCols-sourceCols)//2`，奇数余量分到底侧或右侧。小于原图的目标板先检查将裁掉哪些有豆或待确认的格，取得确认后才裁。已有图默认保留原位置。查看器会在右侧和底部补空格直到行、列分别是 5 的倍数，如 51 列 × 49 行显示为 55 列 × 50 行。此步骤不会把图案居中。摘要分别写内容尺寸和最终板面尺寸。
+在行列表上完成镜像与排版，再生成 SVG。水平镜像只变列号：`newCol = originalCols - 1 - oldCol`。先按**原图宽度**镜像，再放入目标板，格内文字正向。居中时 `top=(targetRows-sourceRows)//2`、`left=(targetCols-sourceCols)//2`，奇数余量分到底侧或右侧。小于原图的目标板先检查将裁掉哪些有豆或待确认的格，取得确认后才裁。已有图默认保留原位置。52×52 和 104×104 拼板保留精确尺寸，四边各预留 1 格或 2 格参与拼豆。需保留自定义拼板时，在 SVG 根元素同时写 data-grid-left 和 data-grid-top（0–4，表示左侧和顶部不足五格的格数，两边尺寸均须为 5–500）。重绘分区线时，从对应偏移起每隔五格画一条粗线。其余图纸会在右侧和底部补空格直到行、列分别是 5 的倍数，如 51 列 × 49 行显示为 55 列 × 50 行。此步骤不会把图案居中。摘要分别写内容尺寸和最终板面尺寸。
 
 ## 四、SVG v1 文件约定
 
@@ -168,11 +168,14 @@ with open(source, encoding="utf-8-sig", newline="") as f:
 
 if len(seen) != rows*cols:
     sys.exit(f"missing {rows*cols-len(seen)} input positions")
-R, C = (rows+4)//5*5, (cols+4)//5*5
+margin = rows//52 if rows == cols and rows in (52,104) else 0
+R, C = (rows, cols) if margin else ((rows+4)//5*5, (cols+4)//5*5)
 s, pad = 24, 32
 w, h = max(300, 2*pad+C*s), 92+R*s+22*((len(counts)+2)//3)
 root = ET.Element("svg", {"xmlns":"http://www.w3.org/2000/svg", "width":str(w), "height":str(h),
     "viewBox":f"0 0 {w} {h}", "data-version":"1", "data-base":"0", "data-rows":str(R), "data-cols":str(C)})
+if margin:
+    root.attrib.update({"data-grid-left":str(margin), "data-grid-top":str(margin)})
 def add(parent, tag, attrs=None, text=None):
     node = ET.SubElement(parent, tag, {k:str(v) for k,v in (attrs or {}).items()})
     node.text = text
@@ -194,7 +197,8 @@ for vertical, length in ((True,C),(False,R)):
     for n in range(length+1):
         p = n*s
         path = f"M{p} 0V{R*s}" if vertical else f"M0 {p}H{C*s}"
-        add(board, "path", {"d":path,"stroke":"#ac862a" if n%5==0 else "#9b9990","stroke-width":1.4 if n%5==0 else .55})
+        major = n in (0, length) or (n-margin)%5 == 0
+        add(board, "path", {"d":path,"stroke":"#ac862a" if major else "#9b9990","stroke-width":1.4 if major else .55})
         if n < length:
             x,y = (p+s//2,-5) if vertical else (-15,p+16)
             add(board,"text",{"x":x,"y":y,"text-anchor":"middle"},str(n+1))

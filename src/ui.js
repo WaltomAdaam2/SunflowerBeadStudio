@@ -41,7 +41,7 @@ const errors={
   expandLimit:['每边最多 500 格。','Each board dimension is limited to 500 cells.'],
   presetTooSmall:['这个尺寸放不下全部豆子和待确认格。请选择更大的拼板。','This size cannot fit all beads and unresolved cells. Choose a larger board.'],
   trimLimit:['拼板至少保留 5 行和 5 列。','Keep at least five rows and five columns.'],
-  trimOccupied:['这 5 格内有豆子或待确认格，请先移走或删除。','This strip contains beads or unresolved cells. Move or erase them first.'],
+  trimOccupied:['选中的边缘有豆子或待确认格，请先移走或删除。','This strip contains beads or unresolved cells. Move or erase them first.'],
   size:['拼板行列须为 1–500 的整数，请核对尺寸和起始编号。','Use 1–500 whole rows and columns. Check the board size and coordinate origin.'],
   invalidSvg:['SVG 文件损坏，请重新选择文件。','Invalid SVG. Choose another file.'],
   flatSvg:['没有逐格坐标和色号。请打开带格子数据的 SVG 图纸。','No cell coordinates or codes. Open a structured SVG pattern.'],

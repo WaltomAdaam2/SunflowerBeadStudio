@@ -7,7 +7,7 @@ Open structured bead patterns on a phone, iPad or desktop and highlight one code
 ## Reading patterns
 
 1. Select SVGs or drag them into the library. A single file opens immediately. A batch stays in the library, with the new patterns at the top in selection order. Choose one to start. Opening or importing a pattern moves it to the top, and the order survives a reload.
-2. Row and column labels start at 1. Each dimension rounds up to a multiple of five. A 51-column pattern has 55 columns, with extra empty cells at the right or bottom. Every bead code scales with its cell at every zoom level.
+2. Row and column labels start at 1. Ordinary imported patterns round up to a multiple of five. A 51-column pattern has 55 columns, with extra empty cells at the right or bottom. Every bead code scales with its cell at every zoom level.
    Pale blue diagonal stripes identify H1 on the board, in the palette and in exported SVGs, so you can tell it apart from white H2 beads and empty cells.
 3. Choose a code to highlight it. Other colors and labels default to **10%** visibility on new patterns. Adjust the slider from 0% to 100%, or tap the code again to clear the selection.
 4. Click a cell to inspect its row, column and code. Click it again or click a blank area outside the board to clear it. Drag or scroll with two fingers to pan in any direction. Pinch, use Ctrl+wheel or use the zoom buttons to zoom. Fit shows the whole board. With the canvas focused, use arrows to inspect cells, plus/minus to zoom or Home to fit.
@@ -22,13 +22,15 @@ Site code © 2026 WaltomAdaam2 and contributors, licensed under [GPL-3.0-only](L
 
 The controls and the recolored `flower-duotone` site mark use Phosphor Icons 2.1.1 (`ph`), copyright Phosphor Icons, distributed under MIT through Iconify. The site serves the selected SVGs locally. [Pinned Iconify source](https://github.com/iconify/icon-sets/blob/91cddda5881a81d7bb535b0a6b24f72ce966d486/json/ph.json) · [Phosphor Icons](https://github.com/phosphor-icons/core) · [Full icon license](public/phosphor-LICENSE.txt)
 
+New rows and columns briefly highlight. Reduced motion uses text feedback alone. The interaction draws inspiration from [Guanmo AI’s UI Moments](https://github.com/guanmo-ai/ui-moments) and is implemented locally.
+
 ## SVG and palette compatibility
 
 Select **Edit pattern**. Choose a color from the 221-color palette under **Target code** to paint a cell or replace matching beads. Choose **Empty**, the first option, then **Apply to cell** to clear one cell or **Replace matching beads** to clear every bead of the selected color. Drag anywhere on the board with a mouse or one finger to pan, or pinch to zoom.
 
-Move the pattern one cell at a time. Add or trim five rows or columns at any edge, keeping 5–500 cells per dimension. A strip must be empty to trim it, including unresolved cells. Each trim is one undo step. Use Undo (Ctrl+Z) and Redo (Ctrl+Y) at the top left to step through the latest 32 edits. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
+Move the pattern one cell at a time. In **Adjust rows and columns**, pick an edge. Add one row or column, or complete the outer group before adding groups of five. Remove trims the partial group first, or five cells on an aligned edge. Each dimension supports 5–500 cells. A strip must be empty to trim it, including unresolved cells. Each trim is one undo step. Use Undo (Ctrl+Z) and Redo (Ctrl+Y) at the top left to step through the latest 32 edits. Save updates the current pattern, Save a copy creates a separate entry, and Cancel discards the session.
 
-Under **Board layout**, choose **60 × 60** or **110 × 110**. The pattern shifts only as far as needed to fit. Every bead and unresolved cell must fit before the resize takes effect. **Center pattern** balances the empty margins on the current board. An odd extra cell goes on the right or bottom. Each change takes one undo step.
+Under **Board layout**, choose **52 × 52** or **104 × 104**. Their 50 × 50 and 100 × 100 centers use five-cell groups, with one or two playable cells around each edge. Completing one edge leaves the opposite edge available to complete independently. The pattern shifts only as far as needed to fit. Every bead and unresolved cell must fit before the resize takes effect. **Center pattern** balances the empty margins on the current board. An odd extra cell goes on the right or bottom. Each change takes one undo step.
 
 **Flip horizontally** beside Fit saves the reflected grid and exports it in that orientation. Text remains upright. Standardized titles switch between 正面 and 镜像. Flip again to restore the previous arrangement. Original sheet shows the imported layout for comparison.
 
