@@ -486,6 +486,7 @@ test('custom edges survive save, flip, SVG import and reduced motion',async({pag
   await expect(page.locator('.board-edges output')).toHaveText('左侧已添加 1 列');
   await expect(page.locator('.board-edge-highlight')).toHaveCount(0);
   await click('补齐 3 列');await click('左右翻转');await click('保存');
+  await expect(page.locator('.work-title small')).toContainText('56 × 52');
   await page.reload();await resumeLast(page);
   await expect(page.locator('.work-title small')).toContainText('56 × 52');
   const ready=page.waitForEvent('download');await click('下载 SVG');
