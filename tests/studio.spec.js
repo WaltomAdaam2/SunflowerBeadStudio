@@ -484,6 +484,11 @@ test('custom edges survive save, flip, SVG import and reduced motion',async({pag
   const edges=page.getByRole('group',{name:'选择边缘'});
   await expect(edges.getByRole('button')).toHaveCount(4);
   await click('左侧');await expect(edges.getByRole('button',{pressed:true})).toHaveText('左侧');
+  for(const [name,glyph] of [['添加 1 列','plus'],['删除 1 列','minus'],['补齐 4 列','plus'],['按组删 1 列','minus']]){
+    const use=page.getByRole('button',{name,exact:true}).locator('use');
+    await expect(use).toHaveAttribute('href',new RegExp('phosphor.svg#'+glyph+'$'));
+    await expect.poll(()=>use.evaluate(node=>node.getBBox().width)).toBeGreaterThan(0);
+  }
   await click('添加 1 列');
   await expect(page.locator('.board-edges output')).toHaveText('左侧已添加 1 列');
   await expect(page.locator('.board-edge-highlight')).toHaveCount(0);

@@ -260,7 +260,7 @@ main:has(>.pattern-editor){max-width:none}
   @keyframes dialog-open{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
 .edge-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
-.edit-tools .edge-actions button{min-height:44px;padding:4px;white-space:normal}
+.edit-tools .edge-actions button{display:flex;gap:4px;align-items:center;justify-content:center;min-height:44px;padding:4px;white-space:normal;line-height:1.25}
 .edge-actions button:nth-child(odd){background:var(--selected)}
 .board-edges output:not(:empty){display:block;margin-top:5px}
 .board-layout{grid-column:1/-1}.board-layout>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

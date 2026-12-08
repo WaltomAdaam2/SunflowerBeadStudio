@@ -92,17 +92,20 @@ export function mountEditor(root,source,onSave,onCancel){
       });
       b.setAttribute('aria-pressed',String(edge===selectedEdge));return b;
     }));
-  const addGroup=button('',()=>resizeEdge(true,false)),addOne=button('',()=>resizeEdge(true,true));
-  const trimGroup=button('',()=>resizeEdge(false,false)),trimOne=button('',()=>resizeEdge(false,true));
+  function edgeAction(add,single){
+    return button([icon(add?'plus':'minus'),el('span')],()=>resizeEdge(add,single));
+  }
+  const addGroup=edgeAction(true,false),addOne=edgeAction(true,true);
+  const trimGroup=edgeAction(false,false),trimOne=edgeAction(false,true);
   function updateEdgeLabels(){
     const [,dx,dy]=selectedEdge,partial=edgeRemainder(session.doc,dx,dy);
     const unit=dx?'列':'行',english=dx?'column':'row';
     const amount=n=>t(n+' '+unit,n+' '+english+(n===1?'':'s'));
-    addGroup.textContent=(partial?t('补齐 ','Complete group +'):t('添加 ','Add '))+amount(5-partial);
-    addOne.textContent=t('添加 ','Add ')+amount(1);
+    addGroup.lastElementChild.textContent=(partial?t('补齐 ','Fill with '):t('添加 ','Add '))+amount(5-partial);
+    addOne.lastElementChild.textContent=t('添加 ','Add ')+amount(1);
     const n=partial||5;
-    trimGroup.textContent=t('按组删 '+n+' '+unit,'Trim group −'+n);
-    trimOne.textContent=t('删除 ','Remove ')+amount(1);
+    trimGroup.lastElementChild.textContent=t('按组删 '+n+' '+unit,'Trim group ('+n+')');
+    trimOne.lastElementChild.textContent=t('删除 ','Remove ')+amount(1);
   }
   function resizeEdge(add,single){
     const [,dx,dy,name]=selectedEdge,before=dx?display.cols:display.rows;
