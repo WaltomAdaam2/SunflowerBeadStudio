@@ -8,7 +8,13 @@ Third-party notices
   distributed via https://github.com/iconify/icon-sets (collection "ph").
   The flower-duotone icon uses project colors. See public/phosphor-LICENSE.txt
   for the complete copyright and permission notice.
-* The beadcolors palette retains its MIT notice in public/beadcolors-LICENSE.txt.
+* Palette RGB values are from beadcolors, Copyright (c) 2020 maxcleme,
+  under the MIT License. See public/beadcolors-LICENSE.txt.
+* Motion design takes inspiration from UI Moments by Guanmo:
+  https://github.com/guanmo-ai/ui-moments. The animations in this project
+  are implemented as part of the GPL-3.0-only site code.
+
+Imported patterns and their artwork belong to their respective rights holders.
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

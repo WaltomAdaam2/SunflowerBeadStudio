@@ -87,7 +87,7 @@ function library(){
   if(!docs.length){
     library.append(el('div',{class:'library-empty'},el('div',{class:'empty-sheet','aria-hidden':'true'},el('img',{src:import.meta.env.BASE_URL+'sunflower.svg',alt:''})),
       el('h2',{},t('图纸库还是空的','Your library is empty')),
-      el('p',{},t('把 SVG 拖到这里，或从设备中打开。','Drop an SVG here or open one from your device.')),upload));
+      el('p',{},t('拖入 MARD 221 色拼豆 SVG，即可按色号看图、改色或调整拼板。图纸保存在这个浏览器里。','Drop a classic MARD 221 pattern SVG here to follow a color, edit beads or resize the board. Patterns stay in this browser.')),upload));
   }else{
     if(last)library.append(el('div',{class:'last-pattern'},el('span',{},icon('clock-counter-clockwise'),t('上次打开','Last opened')),button(last.name,()=>openDoc(last),'quiet')));
     const list=el('div',{class:'pattern-index'});
@@ -107,7 +107,7 @@ function library(){
     el('p',{class:'site-credit'},t('© 2026 WaltomAdaam2 与贡献者。网站代码以 ','© 2026 WaltomAdaam2 and contributors. Site code is licensed under '),
       el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio/blob/main/LICENSE'},'GPL-3.0-only'),t(' 发布。图纸版权归各自权利人。','; pattern rights belong to their respective owners.')),
     el('p',{class:'site-credit'},el('a',{href:'https://github.com/WaltomAdaam2/SunflowerBeadStudio'},t('项目源码','Source code')),' · ',
-      el('a',{href:'https://pages.github.com/'},t('由 GitHub Pages 托管','Hosted on GitHub Pages')),' · ',
+      el('a',{href:'https://pages.github.com/'},'GitHub Pages'),' · ',
       el('a',{href:import.meta.env.BASE_URL+'beadcolors-LICENSE.txt'},t('色表数据许可（MIT）','Palette data license (MIT)')),' · ',
       el('a',{href:import.meta.env.BASE_URL+'phosphor-LICENSE.txt'},t('Phosphor 图标许可（MIT）','Phosphor icon license (MIT)')))));
   main.append(library);
